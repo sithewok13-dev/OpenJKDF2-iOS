@@ -1,0 +1,31 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Star Wars Jedi Knight: Dark Forces II",
+  "system": "PC (Windows)",
+  "type": "port",
+  "project": "Jedi Knight for iOS",
+  "status": "released",
+  "targets": [
+    "iOS"
+  ],
+  "toolchain": "OpenJKDF2",
+  "approach": "OpenJKDF2 (shinyquagsire23's open-source rebuild of the engine) built for iOS with touch controls",
+  "maintainers": [
+    {
+      "name": "sithewok13-dev",
+      "link": "https://github.com/sithewok13-dev"
+    }
+  ],
+  "links": [
+    {
+      "label": "Install page",
+      "url": "https://sithewok13-dev.github.io/OpenJKDF2-iOS/"
+    }
+  ],
+  "tags": [
+    "iphone",
+    "ipad",
+    "touch-controls"
+  ],
+  "notes": "Touch controls, weapon wheel, camera and cheat. Mysteries of the Sith is a second app from the same source. Bring your own game files."
+}
