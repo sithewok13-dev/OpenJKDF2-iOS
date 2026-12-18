@@ -477,24 +477,30 @@ enum { IOSTOUCH_CHIP_CARD_R = 0, IOSTOUCH_CHIP_CARD_L, // (the hand cards: a tap
 // (round to the first); held still IOSTOUCH_MENU_HOLD (a ring fills), back to
 // 1x. Remembered under this key.
 #define IOSTOUCH_LOOKSCALE_DEFAULTS_KEY @"iosTouchLookScale"
-// The tray's OPACITY: how strongly the touch controls show in play (every
+// The tray's BUTTONS (one entry for the touch buttons: a tap opens its panel
+// under the tray, two rows, OPACITY below and MOVE & SIZE, MOVE BUTTONS'
+// editor: the panel and the tray put away; lit while the panel is out, a
+// touch off it closes it; held still IOSTOUCH_MENU_HOLD, a ring filling,
+// everything back: 100% and every button in its normal place and size, a
+// word and a success haptic, the panel closed). OPACITY, its first row: how strongly the touch controls show in play (every
 // button with its label, rings and pictures, the move stick, its run marker
 // and the force meter), times each one's own idle or pressed look; the tray,
 // the rows under it, the wheels (and the button lit above one while it is
 // open), the readouts (FPS, a burst's count) and Action Freeze's X stay at
-// full. A tap opens its slider under the tray (a
-// tap again, or a touch anywhere off the slider's backing, closes it): from
+// full. Its slider, in BUTTONS' panel (BUTTONS tapped again, or a touch
+// anywhere off the panel, closes it): from
 // IOSTOUCH_OPACITY_MIN, so MENU can always be found, to 100%, in
 // IOSTOUCH_OPACITY_STEP steps, the controls following as it slides (only
-// while it is out), kept as the finger lifts or the slider goes. Held still
-// IOSTOUCH_MENU_HOLD (a ring fills), back to 100%. Remembered under this key
-// (100% unless set, or set to something that isn't a number). The slider's backing is
-// IOSTOUCH_OPACITY_W x _H, a row under the tray as the other rows are.
+// while it is out), kept as the finger lifts or the slider goes, its value
+// at the right. Remembered under this key (100% unless set, or set to
+// something that isn't a number). The panel is IOSTOUCH_OPACITY_W x _H, its
+// top where a row under the tray starts.
 #define IOSTOUCH_OPACITY_DEFAULTS_KEY @"iosTouchOpacity"
 #define IOSTOUCH_OPACITY_MIN 0.2
 #define IOSTOUCH_OPACITY_STEP 0.05
-#define IOSTOUCH_OPACITY_W 240.0
-#define IOSTOUCH_OPACITY_H 44.0
+#define IOSTOUCH_OPACITY_W 300.0
+#define IOSTOUCH_OPACITY_ROW_H 40.0
+#define IOSTOUCH_OPACITY_H (2 * IOSTOUCH_OPACITY_ROW_H + 8.0)
 // The tray's LEVEL in cheat mode (in multiplayer only for a co-op host who
 // may pick the level): a tap opens the list of the episode's levels
 // (iosGame_LevelRowInfo; Jedi Knight's light and dark paths a row each, Mysteries of the Sith's secret level a last one when the files have it), the game held still while it is open (single player); a level tapped loads, its X or a tap off it closes it. The list
@@ -535,7 +541,7 @@ enum {
     KIND_GYRO,     // (MENU tray) gyro aiming on or off (back to its last mode), when the touch lifts on it; held: its options
     KIND_RUN,      // (MENU tray) the game's Always Run option on or off, when the touch lifts on it
     KIND_LOOKSPEED, // (MENU tray) the touch look speed's next step, when the touch lifts on it; held: back to 1x
-    KIND_OPACITY,  // (MENU tray) opens or closes its slider under the tray, when the touch lifts on it; held: back to 100%
+    KIND_OPACITY,  // (MENU tray) BUTTONS: opens or closes its panel under the tray (OPACITY's slider, MOVE & SIZE), when the touch lifts on it; held: everything back (100%, every button in its place and size)
     KIND_GYROMODE, // (gyro options) the mode gyro aiming goes on in: TOUCH or ALWAYS
     KIND_GYROSENS, // (gyro options) the next gyro aiming sensitivity, when the touch lifts on it
     KIND_CAMSWITCH, // (MENU tray) shows or hides the CAMERA button, when the touch lifts on it
@@ -552,7 +558,6 @@ enum {
     KIND_FREEZEOPT, // (camera options) Action Freeze on CAMERA's slide down, on or off
     KIND_CAMKIND,  // (photo kinds, under the camera options) ticks or unticks one kind of photo (bin: its IOSCAPTURE_* bit)
     KIND_AUTOPLAY, // (MENU tray) opens AUTOPLAY's panel (iosAutoplayPanel), when the touch lifts on it; single player only
-    KIND_MOVEBUTTONS, // (MENU tray) MOVE BUTTONS: the editor to move and size the buttons, when the touch lifts on it
 };
 
 // Keys are the game's default keyboard bindings (sithControl_RegisterKeyboardBindings).
@@ -603,7 +608,7 @@ enum {
     BTN_SABER,  // between CAMERA and SAVE, once the saber is had (or sithewok is on)
     BTN_CHEAT,  // ...right of SABER, in cheat mode (switched on in the tray)
     BTN_VIEW,   // ...right of CHEAT: first or third person (switched on in the tray)
-    BTN_TRAYGYRO, BTN_TRAYRUN, BTN_TRAYLOOK, BTN_TRAYOPACITY, BTN_TRAYFPS, BTN_TRAYCAM, BTN_TRAYAUTO, BTN_TRAYCHEAT, BTN_TRAYLEVEL, BTN_TRAYVIEW, BTN_TRAYJUMP, BTN_TRAYCTRL, BTN_TRAYMOVE, BTN_TRAYKEYS, // MENU's tray (left to right), hidden unless it is open (LEVEL only while sithewok is on; in multiplayer only for the co-op host)
+    BTN_TRAYGYRO, BTN_TRAYRUN, BTN_TRAYLOOK, BTN_TRAYBUTTONS, BTN_TRAYFPS, BTN_TRAYCAM, BTN_TRAYAUTO, BTN_TRAYCHEAT, BTN_TRAYLEVEL, BTN_TRAYVIEW, BTN_TRAYJUMP, BTN_TRAYCTRL, BTN_TRAYKEYS, // MENU's tray (left to right), hidden unless it is open (LEVEL only while sithewok is on; in multiplayer only for the co-op host)
     // Rows under the tray, one at a time (iosTouch_optRow), hidden until opened:
     BTN_GYROOPT_MODE, BTN_GYROOPT_SENS,  // the gyro options (a hold on the tray's GYRO)
     BTN_CAMROW_PHOTO, BTN_CAMROW_SELFIES, BTN_CAMROW_FREEZE, // the camera options (a hold on the tray's camera switch)
@@ -638,7 +643,7 @@ static iosTouchButton iosTouch_aButtons[] = {
     [BTN_TRAYGYRO]  = { "GYRO",        KIND_GYRO,     -1,                  20.0f, 0 },
     [BTN_TRAYRUN]   = { "",            KIND_RUN,      -1,                  20.0f, 0 },
     [BTN_TRAYLOOK]  = { "LOOK",        KIND_LOOKSPEED, -1,                 20.0f, 0 },
-    [BTN_TRAYOPACITY] = { "OPACITY",   KIND_OPACITY,  -1,                  20.0f, 0 },
+    [BTN_TRAYBUTTONS] = { "BUTTONS",   KIND_OPACITY,  -1,                  20.0f, 0 }, // (its panel: OPACITY, MOVE & SIZE)
     [BTN_TRAYFPS]   = { "FPS",         KIND_FPS,      -1,                  20.0f, 0 },
     [BTN_TRAYCAM]   = { "",            KIND_CAMSWITCH, -1,                 20.0f, 0 },
     [BTN_TRAYAUTO]  = { "AUTO\nPLAY",   KIND_AUTOPLAY, -1,                  20.0f, 0 },
@@ -647,7 +652,6 @@ static iosTouchButton iosTouch_aButtons[] = {
     [BTN_TRAYVIEW]  = { "VIEW",        KIND_VIEWSWITCH, -1,                20.0f, 0 },
     [BTN_TRAYJUMP]  = { "JUMP",        KIND_JUMPSTYLE, -1,                 20.0f, 0 },
     [BTN_TRAYCTRL]  = { "CONTROLS",    KIND_CONTROLS, -1,                  20.0f, 0 },
-    [BTN_TRAYMOVE]  = { "MOVE\nBUTTONS", KIND_MOVEBUTTONS, -1,             20.0f, 0 },
     [BTN_TRAYKEYS]  = { "",            KIND_CHAT,     -1,                  20.0f, 0 },
     [BTN_GYROOPT_MODE] = { "MODE",     KIND_GYROMODE, -1,                  20.0f, 0 },
     [BTN_GYROOPT_SENS] = { "SENS",     KIND_GYROSENS, -1,                  20.0f, 0 },
@@ -699,7 +703,7 @@ static int iosTouch_IsRowOpener(int button)
 // (60 or 120 frames a second)
 static int iosTouch_IsTrayHold(int button)
 {
-    return iosTouch_IsRowOpener(button) || button == BTN_TRAYLOOK || button == BTN_TRAYOPACITY || button == BTN_TRAYFPS;
+    return iosTouch_IsRowOpener(button) || button == BTN_TRAYLOOK || button == BTN_TRAYBUTTONS || button == BTN_TRAYFPS;
 }
 
 // A strength for OPACITY: in its range, at its nearest step (one that isn't
@@ -924,7 +928,7 @@ typedef struct {
 
 static iosTouchSlot iosTouch_aSlots[IOSTOUCH_MAX_TOUCHES];
 
-// MOVE BUTTONS (the tray's MOVE BUTTONS; the standard is the owner's, from
+// MOVE BUTTONS (the tray's BUTTONS, its panel's MOVE & SIZE; the standard is the owner's, from
 // the DOOM 3 port, the same in every port): the game holds still
 // (IOSGAME_HOLD_MOVE, single player) and every button in play shows, ringed,
 // MENU too (no stick, no look); a finger drags one anywhere, each button on
@@ -1341,9 +1345,9 @@ static int iosTouch_TrayFromRight(int button)
 // With pForce NULL, FORCE is left out (FORCE's own search: how clear the tray
 // can be without it). FORCE's own search takes the tray as it was before
 // OPACITY, in one row without LEVEL (IOSTOUCH_TRAY_FORCE_N), so FORCE never
-// moves as the cheat goes on and off, nor with OPACITY in the tray (nor
-// with MOVE BUTTONS, added later: left out of the count too).
-#define IOSTOUCH_TRAY_FORCE_N (BTN_TRAY_LAST - BTN_TRAY_FIRST - 2)
+// moves as the cheat goes on and off, nor with OPACITY (now BUTTONS) in the
+// tray: BUTTONS and LEVEL left out of the count.
+#define IOSTOUCH_TRAY_FORCE_N (BTN_TRAY_LAST - BTN_TRAY_FIRST - 1)
 static CGPoint iosTouch_TrayKeysAt(CGPoint menu, CGFloat left, const CGPoint* pForce, CGFloat* pClear, CGFloat* pForceClear, int n, int top, int bRight2)
 {
     const CGFloat ty = menu.y + 52;
@@ -1853,13 +1857,15 @@ typedef struct {
     CAShapeLayer* camOptRing; // the tray's camera switch, held to open the camera options
     CAShapeLayer* gyroOptRing; // the tray's GYRO, held to open the gyro options
     CAShapeLayer* lookRing;    // the tray's LOOK, held to go back to 1x
-    CAShapeLayer* opacityRing; // the tray's OPACITY, held to go back to 100%
+    CAShapeLayer* opacityRing; // the tray's BUTTONS, held to put everything back
     CAShapeLayer* fpsRing;     // the tray's FPS, held to switch 60 <-> 120
     CADisplayLink* frameRateLink; // asks the screen for iosTouch_maxFps (it draws nothing)
     int ctRefreshTicks;        // (for the log: the screen's real rate once after each change)
     CFTimeInterval tRefreshStart;
-    UIView* opacityBack;       // OPACITY's slider: its backing, a row under the tray...
-    UISlider* opacitySlider;   // ...and the slider
+    UIView* opacityBack;       // BUTTONS' panel under the tray: its backing...
+    UISlider* opacitySlider;   // ...OPACITY's slider, its value...
+    UILabel* opacityValue;
+    UIButton* moveSizeButton;  // ...and MOVE & SIZE (the editor)
     CAShapeLayer* runTrayChevrons; // the tray's RUN: the run marker's "^^"
     // The level list (the tray's LEVEL, in cheat mode): made the first time
     // it opens -- the game dimmed behind a card, its title, X and the rows
@@ -1984,6 +1990,9 @@ typedef struct {
 - (void)tickScene:(CFTimeInterval)now;
 - (void)autoplayLifted:(iosTouchSlot*)s at:(CGPoint)p cancelled:(int)bCancelled time:(NSTimeInterval)t;
 - (void)startMoving;
+- (void)resetMoves;
+- (void)moveSizeTapped;
+- (void)buttonsBackToNormal;
 - (void)stopMoving;
 - (void)applyMoves;
 - (void)makeMoveBar;
@@ -2643,13 +2652,13 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
                 if (fabsf(iosTouch_aLookSteps[i] - k) < 0.01f) iosTouch_lookScale = iosTouch_aLookSteps[i];
             }
         }
-        // the tray's OPACITY: its hold ring, the strength kept (100% unless
-        // set), and its slider, on a backing like the rows', over the
-        // buttons, hidden until a tap on OPACITY opens it. (The slider takes
-        // its own touches; one on the backing beside it comes to the
-        // overlay, which lets it be: touchesBegan.)
-        opacityRing = IOSTouch_MakeHoldRing(iosTouch_aButtons[BTN_TRAYOPACITY].radius);
-        [aButtonViews[BTN_TRAYOPACITY].layer addSublayer:opacityRing];
+        // the tray's BUTTONS: its hold ring, the strength kept (100% unless
+        // set), and its panel, on a backing like the rows', over the
+        // buttons, hidden until a tap on BUTTONS opens it. (The slider and
+        // MOVE & SIZE take their own touches; one on the backing beside them
+        // comes to the overlay, which lets it be: touchesBegan.)
+        opacityRing = IOSTouch_MakeHoldRing(iosTouch_aButtons[BTN_TRAYBUTTONS].radius);
+        [aButtonViews[BTN_TRAYBUTTONS].layer addSublayer:opacityRing];
         // the tray's FPS: its hold ring, and the frame rate kept (60 unless
         // switched), asked of the screen
         fpsRing = IOSTouch_MakeHoldRing(iosTouch_aButtons[BTN_TRAYFPS].radius);
@@ -2660,13 +2669,39 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             id kept = [[NSUserDefaults standardUserDefaults] objectForKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
             if (kept) iosTouch_opacity = [kept isKindOfClass:[NSNumber class]] ? iosTouch_OpacityStep([kept floatValue]) : 1.0f;
         }
+        // BUTTONS' panel: OPACITY (its name, the slider, its value), then
+        // MOVE & SIZE, a row each
         opacityBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_OPACITY_W, IOSTOUCH_OPACITY_H)];
         opacityBack.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
-        opacityBack.layer.cornerRadius = IOSTOUCH_OPACITY_H * 0.5;
+        opacityBack.layer.cornerRadius = 16.0;
         opacityBack.layer.borderWidth = 1.5;
         opacityBack.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.4].CGColor;
         opacityBack.hidden = YES;
-        opacitySlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 7, IOSTOUCH_OPACITY_W - 32, 30)];
+        {
+            const CGFloat w = IOSTOUCH_OPACITY_W, row = IOSTOUCH_OPACITY_ROW_H, pad = 4.0;
+            UILabel* name = [[UILabel alloc] initWithFrame:CGRectMake(12, pad, 74, row)];
+            name.text = @"OPACITY";
+            name.font = [UIFont boldSystemFontOfSize:12.0];
+            name.textColor = [UIColor colorWithWhite:1.0 alpha:0.85];
+            [opacityBack addSubview:name];
+            opacityValue = [[UILabel alloc] initWithFrame:CGRectMake(w - 12 - 44, pad, 44, row)];
+            opacityValue.font = [UIFont monospacedDigitSystemFontOfSize:13.0 weight:UIFontWeightSemibold];
+            opacityValue.textColor = [UIColor whiteColor];
+            opacityValue.textAlignment = NSTextAlignmentRight;
+            [opacityBack addSubview:opacityValue];
+            moveSizeButton = [UIButton buttonWithType:UIButtonTypeCustom];
+            moveSizeButton.frame = CGRectMake(12, pad + row + 4, w - 24, row - 8);
+            [moveSizeButton setTitle:@"MOVE & SIZE" forState:UIControlStateNormal];
+            moveSizeButton.titleLabel.font = [UIFont boldSystemFontOfSize:13.0];
+            [moveSizeButton setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.9] forState:UIControlStateNormal];
+            moveSizeButton.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.1];
+            moveSizeButton.layer.cornerRadius = (row - 8) * 0.5;
+            moveSizeButton.layer.borderWidth = 1.0;
+            moveSizeButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+            [moveSizeButton addTarget:self action:@selector(moveSizeTapped) forControlEvents:UIControlEventTouchUpInside];
+            [opacityBack addSubview:moveSizeButton];
+            opacitySlider = [[UISlider alloc] initWithFrame:CGRectMake(86, pad + 5, w - 86 - 12 - 44 - 8, 30)];
+        }
         opacitySlider.minimumValue = IOSTOUCH_OPACITY_MIN;
         opacitySlider.maximumValue = 1.0;
         opacitySlider.value = iosTouch_opacity;
@@ -3124,7 +3159,7 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
 
         // MOVE BUTTONS: each button's normal radius and size; its ring for
         // the editor (dashed, just inside its edge; picked, solid gold); the
-        // bar; the tray's MOVE BUTTONS with each word on a line, whole
+        // bar; the tray's BUTTONS, whole
         moveThump = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
         for (int i = 0; i < BTN_MOVE_COUNT; i++) {
             const CGFloat r = iosTouch_aButtons[i].radius;
@@ -3142,9 +3177,9 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
         [self refreshMoveRings];
         [self makeMoveBar];
         {
-            UILabel* l = aButtonViews[BTN_TRAYMOVE];
-            const CGFloat r = iosTouch_aButtons[BTN_TRAYMOVE].radius;
-            CGFloat f = IOSTouch_FontSize(iosTouch_aButtons[BTN_TRAYMOVE].label, r);
+            UILabel* l = aButtonViews[BTN_TRAYBUTTONS];
+            const CGFloat r = iosTouch_aButtons[BTN_TRAYBUTTONS].radius;
+            CGFloat f = IOSTouch_FontSize(iosTouch_aButtons[BTN_TRAYBUTTONS].label, r);
             const CGFloat w = [@"BUTTONS" sizeWithAttributes:@{ NSFontAttributeName: [UIFont boldSystemFontOfSize:f] }].width;
             if (w > 2.0 * r * 0.84) f = floor(f * 2.0 * r * 0.84 / w * 10.0) / 10.0;
             l.font = [UIFont boldSystemFontOfSize:f];
@@ -3492,12 +3527,12 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
             aRowBack[k].frame = CGRectMake(x0 - 26, y - 26, len + 52, 52);
         }
     }
-    // OPACITY's slider: centred under OPACITY (kept on screen), a row down
-    // from the tray, as the rows are
+    // BUTTONS' panel: centred under BUTTONS (kept on screen), its top where
+    // a row under the tray starts
     {
         const CGFloat w = IOSTOUCH_OPACITY_W, h = IOSTOUCH_OPACITY_H;
-        const CGFloat cx = MAX(MIN(iosTouch_aButtons[BTN_TRAYOPACITY].x, right - w * 0.5), left + w * 0.5);
-        opacityBack.frame = CGRectMake(round(cx - w * 0.5), round(trayLastY + 52 - h * 0.5), w, h);
+        const CGFloat cx = MAX(MIN(iosTouch_aButtons[BTN_TRAYBUTTONS].x, right - w * 0.5), left + w * 0.5);
+        opacityBack.frame = CGRectMake(round(cx - w * 0.5), round(trayLastY + 52 - 22.0), w, h);
     }
     // FORCE WHEEL by FORCE, under the right thumb with it. Every place round
     // FORCE is weighed (rings out from it, from straight up round towards the
@@ -3846,7 +3881,7 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
                   || (i == BTN_TRAYCHEAT && iosTouch_bShowCheat)
                   || (i == BTN_TRAYVIEW && iosTouch_bShowView)
                   || (i == BTN_TRAYRUN && iosGame_IsAlwaysRun())
-                  || (i == BTN_TRAYOPACITY && iosTouch_optRow == IOSTOUCH_ROW_OPACITY)
+                  || (i == BTN_TRAYBUTTONS && iosTouch_optRow == IOSTOUCH_ROW_OPACITY)
                   || (iosTouch_IsCamOptButton(i) && (iosTouch_cameraKinds & iosTouch_aButtons[i].bin))
                   || (i == BTN_CAMROW_PHOTO && iosTouch_bKindsOpen)
                   || (i == BTN_CAMROW_FREEZE && iosTouch_bFreezeOn)
@@ -4063,7 +4098,7 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
             if (s->button == BTN_TRAYCAM) [self setRing:camOptRing progress:0.0];
             if (s->button == BTN_TRAYGYRO) [self setRing:gyroOptRing progress:0.0];
             if (s->button == BTN_TRAYLOOK) [self setRing:lookRing progress:0.0];
-            if (s->button == BTN_TRAYOPACITY) [self setRing:opacityRing progress:0.0];
+            if (s->button == BTN_TRAYBUTTONS) [self setRing:opacityRing progress:0.0];
             if (s->button == BTN_TRAYFPS) [self setRing:fpsRing progress:0.0];
             if (s->button == BTN_TRAYLEVEL) {
                 [self endLevelPick:s]; // (closing the tray: no level)
@@ -5454,12 +5489,13 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     aButtonViews[BTN_TRAYJUMP].text = aJumpName[iosTouch_jumpStyle];
     aButtonViews[BTN_TRAYCTRL].text = iosTouch_bSwapped ? @"CONTROLS\nSWAPPED" : @"CONTROLS\nNORMAL";
     aButtonViews[BTN_TRAYLOOK].text = [NSString stringWithFormat:@"LOOK\n%gx", (double)iosTouch_lookScale];
-    aButtonViews[BTN_TRAYOPACITY].text = [NSString stringWithFormat:@"OPACITY\n%d%%", (int)lroundf(iosTouch_opacity * 100.0f)];
+    aButtonViews[BTN_TRAYBUTTONS].text = @"BUTTONS";
+    opacityValue.text = [NSString stringWithFormat:@"%d%%", (int)lroundf(iosTouch_opacity * 100.0f)];
     aButtonViews[BTN_TRAYFPS].text = [NSString stringWithFormat:@"FPS\n%d", iosTouch_maxFps];
     // GYRO and SENS say what they are set to on a second line: at the size
     // of a two-line label, condensed so "ALWAYS" fits a circle this small,
     // and smaller where a line is longer ("CONTROLS"), inside the 1.5 pt border
-    static const int aTwoLine[] = { BTN_TRAYGYRO, BTN_TRAYLOOK, BTN_TRAYOPACITY, BTN_TRAYFPS, BTN_TRAYJUMP, BTN_TRAYCTRL, BTN_GYROOPT_MODE, BTN_GYROOPT_SENS, BTN_CAMROW_SELFIES, BTN_CAMROW_FREEZE };
+    static const int aTwoLine[] = { BTN_TRAYGYRO, BTN_TRAYLOOK, BTN_TRAYFPS, BTN_TRAYJUMP, BTN_TRAYCTRL, BTN_GYROOPT_MODE, BTN_GYROOPT_SENS, BTN_CAMROW_SELFIES, BTN_CAMROW_FREEZE };
     for (int k = 0; k < IOSTOUCH_COUNT(aTwoLine); k++) {
         const int i = aTwoLine[k];
         const CGFloat r = iosTouch_aButtons[i].radius;
@@ -5538,6 +5574,29 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     if (bKeep) [[NSUserDefaults standardUserDefaults] setFloat:iosTouch_opacity forKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
 }
 
+// BUTTONS' MOVE & SIZE: the panel and the tray put away, the editor
+- (void)moveSizeTapped
+{
+    if (iosTouch_optRow != IOSTOUCH_ROW_OPACITY || !iosTouch_bTrayOpen) return;
+    [self setOptRow:IOSTOUCH_ROW_NONE];
+    [self setTrayOpen:0];
+    [self startMoving];
+}
+
+// BUTTONS held: full strength and every button where the layout puts it, at
+// its normal size (MOVE BUTTONS' RESET, on this screen size), the panel
+// closed, a word and a success haptic
+- (void)buttonsBackToNormal
+{
+    [self setOpacity:1.0f keep:1];
+    [self resetMoves];
+    [self setOptRow:IOSTOUCH_ROW_NONE];
+    iosGame_ShowMessageInPlace("Buttons back to normal: 100% opacity, every button in its place and size");
+    static UINotificationFeedbackGenerator* pDone = nil;
+    if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
+    [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
+}
+
 // OPACITY's slider moved (as the finger slides, or VoiceOver's swipe): the
 // controls follow at once -- only while it is out (a finger still on it
 // after the tray closed under it, a second finger or a game controller,
@@ -5565,7 +5624,7 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
 // The hold ring of a tray button with a hold of its own (iosTouch_IsTrayHold)
 - (CAShapeLayer*)trayHoldRing:(int)button
 {
-    return button == BTN_TRAYGYRO ? gyroOptRing : button == BTN_TRAYLOOK ? lookRing : button == BTN_TRAYOPACITY ? opacityRing
+    return button == BTN_TRAYGYRO ? gyroOptRing : button == BTN_TRAYLOOK ? lookRing : button == BTN_TRAYBUTTONS ? opacityRing
          : button == BTN_TRAYFPS ? fpsRing : camOptRing;
 }
 
@@ -5574,12 +5633,6 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
 - (void)useTrayButton:(int)button
 {
     int kind = iosTouch_aButtons[button].kind;
-    if (kind == KIND_MOVEBUTTONS) {
-        // MOVE BUTTONS: the tray closes, the editor opens
-        [self setTrayOpen:0];
-        [self startMoving];
-        return;
-    }
     if (kind == KIND_CHAT) {
         iosGame_ToggleChat();
     }
@@ -5646,7 +5699,7 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
         [self setLookScale:next];
     }
     else if (kind == KIND_OPACITY) {
-        // its slider, under the tray; tapped again, away
+        // its panel, under the tray; tapped again, away
         [self setOptRow:(iosTouch_optRow == IOSTOUCH_ROW_OPACITY ? IOSTOUCH_ROW_NONE : IOSTOUCH_ROW_OPACITY)];
     }
     else if (kind == KIND_JUMPSTYLE) {
@@ -6215,7 +6268,7 @@ static void iosTouch_ReadWheelSlices(int kind)
         if (s->role == ROLE_BUTTON && s->button == BTN_MENU) [self setRing:menuRing progress:0.0];
         if (s->role == ROLE_BUTTON && s->button == BTN_TRAYCAM) [self setRing:camOptRing progress:0.0];
         if (s->role == ROLE_BUTTON && s->button == BTN_TRAYLOOK) [self setRing:lookRing progress:0.0];
-        if (s->role == ROLE_BUTTON && s->button == BTN_TRAYOPACITY) [self setRing:opacityRing progress:0.0];
+        if (s->role == ROLE_BUTTON && s->button == BTN_TRAYBUTTONS) [self setRing:opacityRing progress:0.0];
         if (s->role == ROLE_BUTTON && s->button == BTN_TRAYFPS) [self setRing:fpsRing progress:0.0];
         if (s->role == ROLE_STICK) {
             iosTouch_bStickActive = 0;
@@ -6531,7 +6584,7 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
         // there opens its row instead; OPACITY's own button leaves its
         // slider for the lift, which closes it, or the hold)
         if (iosTouch_optRow != IOSTOUCH_ROW_NONE && !iosTouch_IsOptButton(s->button)
-            && !(iosTouch_optRow == IOSTOUCH_ROW_OPACITY && s->button == BTN_TRAYOPACITY))
+            && !(iosTouch_optRow == IOSTOUCH_ROW_OPACITY && s->button == BTN_TRAYBUTTONS))
             [self setOptRow:IOSTOUCH_ROW_NONE];
         if (iosTouch_bTrayOpen && !iosTouch_IsTrayButton(s->button) && !iosTouch_IsOptButton(s->button)) {
             [self setTrayOpen:0];
@@ -6975,7 +7028,7 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
                 if (s->button == BTN_TRAYCAM) [self setRing:camOptRing progress:0.0];
                 if (s->button == BTN_TRAYGYRO) [self setRing:gyroOptRing progress:0.0];
                 if (s->button == BTN_TRAYLOOK) [self setRing:lookRing progress:0.0];
-                if (s->button == BTN_TRAYOPACITY) [self setRing:opacityRing progress:0.0];
+                if (s->button == BTN_TRAYBUTTONS) [self setRing:opacityRing progress:0.0];
                 if (s->button == BTN_TRAYFPS) [self setRing:fpsRing progress:0.0];
                 if (s->button == BTN_CAMERA) [self setRing:cameraRing progress:0.0];
             }
@@ -7517,16 +7570,15 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
                 [self setRing:fpsRing progress:MIN((CGFloat)((now - s->tDown) / IOSTOUCH_MENU_HOLD), 1.0)];
             }
         }
-        else if (s->button == BTN_TRAYOPACITY && !s->bFired && iosTouch_bTrayOpen) {
-            // The tray's OPACITY held still: the controls back to 100%,
-            // with a word and a tick (the lift then doesn't open or close
-            // its slider)
+        else if (s->button == BTN_TRAYBUTTONS && !s->bFired && iosTouch_bTrayOpen) {
+            // The tray's BUTTONS held still: everything back, 100% and
+            // every button in its place and size, with a word and a success
+            // haptic, the panel closed (the lift then doesn't open or close
+            // it)
             if (known - s->tDown >= IOSTOUCH_MENU_HOLD) {
                 s->bFired = 1;
                 [self setRing:opacityRing progress:0.0];
-                [self setOpacity:1.0f keep:1];
-                iosGame_ShowMessageInPlace("Controls back to full strength");
-                [cameraTap impactOccurred];
+                [self buttonsBackToNormal];
             }
             else {
                 [self setRing:opacityRing progress:MIN((CGFloat)((now - s->tDown) / IOSTOUCH_MENU_HOLD), 1.0)];
@@ -8478,6 +8530,18 @@ static int iosTouch_MoveShows(int b)
     bMoveResetFired = YES;
     moveResetRing.hidden = YES;
     if (!iosTouch_bMoving) return;
+    [self resetMoves];
+    [self showMoveToast:@"Buttons back where they started, at their normal size"];
+    static UINotificationFeedbackGenerator* pDone = nil;
+    if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
+    [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
+}
+
+// every button back where the layout puts it, at its normal size (on this
+// screen size), kept: RESET, and the tray's BUTTONS held
+- (void)resetMoves
+{
+    [self loadMoves];
     memset(iosTouch_aMoveX, 0, sizeof(iosTouch_aMoveX));
     memset(iosTouch_aMoveY, 0, sizeof(iosTouch_aMoveY));
     for (int i = 0; i < BTN_MOVE_COUNT; i++) iosTouch_aMoveSize[i] = 1.0f;
@@ -8490,10 +8554,6 @@ static int iosTouch_MoveShows(int b)
     }
     [self saveMoves];
     [self relayoutAnimated];
-    [self showMoveToast:@"Buttons back where they started, at their normal size"];
-    static UINotificationFeedbackGenerator* pDone = nil;
-    if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
-    [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
 }
 
 // ALL: none picked, SIZE sizes every button

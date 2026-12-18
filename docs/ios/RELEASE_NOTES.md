@@ -155,12 +155,13 @@ The touch controls appear once you're playing a level, and hide in menus and cut
  NEXT   LAST    LIGHT  IR  BACTA  CAMERA  SABER  CHEAT  VIEW  (FPS)  SAVE   LOAD   MENU
  WPN    WPN     (the items' own pictures,
                  only items you have)
-      [GYRO] [RUN] [LOOK] [OPACITY] [FPS] [CAMERA] [AUTO PLAY] [CHEAT] ([LEVEL]) [VIEW] [JUMP] [CONTROLS] [MOVE BUTTONS] [keyboard]
+      [GYRO] [RUN] [LOOK] [BUTTONS] [FPS] [CAMERA] [AUTO PLAY] [CHEAT] ([LEVEL]) [VIEW] [JUMP] [CONTROLS] [keyboard]
                   (MENU's tray, when held; LEVEL only while sithewok is on)
                                 build 80 · Nov 9            (which build this is, under the tray)
                              [MODE] [SENS]             (GYRO held in the tray)
                              [PHOTO] [SELFIES] [FREEZE] (CAMERA held in the tray)
-                             [====o=========]          (OPACITY tapped in the tray)
+                             [OPACITY ==o==== 100%]    (BUTTONS tapped in the tray)
+                             [   MOVE & SIZE      ]
                                                        POWERS
                                                        (small)
       (^^)  run marker                              JUMP   FORCE
@@ -170,7 +171,7 @@ The touch controls appear once you're playing a level, and hide in menus and cut
                                                          [ammo gauge]
 ```
 
-Exact positions shift a little to fit your screen, the camera cutout and the HUD, and you can move and size every button yourself with **MOVE BUTTONS** in MENU's tray (see *MENU's hidden tray*). Buttons are slightly see-through until you touch them. SABER shows once you have the lightsaber, and CHEAT only in cheat mode (see *Cheats*). Where the top row gets crowded, the FPS counter moves to the bottom middle of the screen.
+Exact positions shift a little to fit your screen, the camera cutout and the HUD, and you can move and size every button yourself with **BUTTONS** in MENU's tray, then **MOVE & SIZE** (see *MENU's hidden tray*). Buttons are slightly see-through until you touch them. SABER shows once you have the lightsaber, and CHEAT only in cheat mode (see *Cheats*). Where the top row gets crowded, the FPS counter moves to the bottom middle of the screen.
 
 #### The camera: selfies, photos, bursts and Action Freeze
 
@@ -278,7 +279,7 @@ FIRE, ALT, DUCK, ACT, JUMP and FORCE act as soon as you touch them. LIGHT, IR, B
 | **GYRO** | **Tap:** tilt aiming on or off (it comes back on in the mode you last used: TOUCH the first time). Lit yellow while it's on. **Touch and hold** until its ring fills: a row under the tray with **MODE** (**TOUCH** or **ALWAYS**) and **SENS** (**1.0x**, **1.5x**, the default, **2.0x** or **3.0x**). See *Tilt aiming* below. |
 | **RUN** (the run marker, `^^`) | **Tap:** the game's own **Always Run** option on or off (the same as in its control options). Lit yellow while it's on: then the stick always runs and has no run marker. |
 | **LOOK** | How fast dragging turns the view, shown on the button (**LOOK 1x**). Each tap goes up a step: 0.5x, 0.75x, 1x (the default), 1.25x, 1.5x, 2x, 2.5x, 3x, then round to 0.5x; the tray stays open. **Touch and hold** until its ring fills: back to 1x. |
-| **OPACITY** | How see-through the touch controls are (**OPACITY 100%**, the default). **Tap:** a slider opens under the tray, from 20% to 100% in 5% steps, and the controls change as you slide; it's kept when you lift. Tap OPACITY again, or touch anywhere else, to close it. **Touch and hold:** back to 100%. The tray, the wheels and the FPS counter always stay at full strength. |
+| **BUTTONS** | Everything about the touch buttons, in one place. **Tap:** a small panel opens under the tray with two rows. **OPACITY** is a slider for how see-through the touch controls are, from 20% to 100% in 5% steps (100% is the default); the controls change as you slide, and it's kept when you lift. **MOVE & SIZE** closes the tray and lets you move and size the buttons (below). BUTTONS is lit while its panel is open; tap BUTTONS again, or touch anywhere else, to close it. **Touch and hold** BUTTONS until its ring fills to put everything back: 100% opacity and every button in its normal place and size. The tray, the wheels and the FPS counter always stay at full strength. |
 | **FPS** | **Tap:** shows or hides a frame-rate counter, to the left of SAVE (yellow while it's on). **Touch and hold** until its ring fills: **60** frames a second (the default) or **120**, on screens that can show 120. The button shows which (**FPS 60**). |
 | **CAMERA** (the camera symbol) | **Tap:** shows or hides the CAMERA button (yellow while it's shown). **Touch and hold** until its ring fills: CAMERA's options, **PHOTO**, **SELFIES** and **FREEZE**. See *The camera* above. |
 | **AUTO PLAY** (single player) | Opens the panel for AUTO PLAY, a self-playing show: see *AUTO PLAY* below. |
@@ -287,12 +288,12 @@ FIRE, ALT, DUCK, ACT, JUMP and FORCE act as soon as you touch them. LIGHT, IR, B
 | **VIEW** | Shows or hides the **VIEW** button on the top row (yellow while it's shown). **Tap VIEW** to switch between first person (**1P**) and third person (**3P**) at once. The app remembers both; hiding the button keeps the view you picked. The game's own idle camera still swings round to show you after 30 seconds without a touch, and goes back to your view when you play on. |
 | **JUMP** | How Force Jump works: **STEPS** (the default), **SMOOTH** or **CLASSIC**. Each tap goes on to the next, and the tray stays open. See *Force Jump* below. |
 | **CONTROLS** | **NORMAL** (the default): the move stick on the left, FIRE and its buttons on the right. **SWAPPED:** the other way round, the move stick where your right thumb lands and FIRE, ALT, DUCK, ACT, JUMP and FORCE mirrored to the left. Takes effect at once, the tray stays open, and the app remembers it. The top row stays as it is. |
-| **MOVE BUTTONS** | Move and size the touch buttons yourself. The game holds still, every button shows (the items, SABER and POWERS too, so you can place them) and a bar appears under the top row. **Drag** any button to where you want it: each one moves on its own, and where you drop it, it's kept on the screen, clear of the camera cutout and of the other buttons. **Tap a button** to pick it (a gold ring): the **SIZE** slider then sizes just that one (*FIRE 120%*), from 70% to 150% in 5% steps. **Tap ALL**, or an empty part of the screen, and SIZE sizes every button at once. **Double-tap** a button to put just it back. **Hold RESET** until its ring fills to put every button back where it started, at its normal size (a quick tap only says to hold it). **DONE** closes it. MENU can be moved too, and its tray still opens in its usual place. Moves are kept for each screen size, so an iPhone and an iPad each keep their own. |
+| **MOVE & SIZE** (in BUTTONS' panel) | Move and size the touch buttons yourself. The game holds still, every button shows (the items, SABER and POWERS too, so you can place them) and a bar appears under the top row. **Drag** any button to where you want it: each one moves on its own, and where you drop it, it's kept on the screen, clear of the camera cutout and of the other buttons. **Tap a button** to pick it (a gold ring): the **SIZE** slider then sizes just that one (*FIRE 120%*), from 70% to 150% in 5% steps. **Tap ALL**, or an empty part of the screen, and SIZE sizes every button at once. **Double-tap** a button to put just it back. **Hold RESET** until its ring fills to put every button back where it started, at its normal size (a quick tap only says to hold it). **DONE** closes it. MENU can be moved too, and its tray still opens in its usual place. Moves are kept for each screen size, so an iPhone and an iPad each keep their own. |
 | **Keyboard** (the keyboard symbol) | Opens the game's typing line with the iPhone keyboard, for cheats. Tap it again to close the line. |
 
-- GYRO, LOOK, OPACITY, FPS, JUMP and CONTROLS show their setting on the button (for example *GYRO OFF*, *OPACITY 60%*), and MODE and SENS show theirs.
+- GYRO, LOOK, FPS, JUMP and CONTROLS show their setting on the button (for example *GYRO OFF*, *LOOK 1.5x*), and MODE and SENS show theirs.
 - Either keep your thumb down, slide it onto a tray button and lift, or lift first and then tap one. Anywhere on the tray's dark backing counts as the nearest button.
-- Each tap on **LOOK**, **JUMP**, **CONTROLS**, **MODE** or **SENS** goes on to the next setting, and the tray (or row) stays open so you can tap again. The tray closes after **FPS**, **CAMERA**, **AUTO PLAY**, **CHEAT**, **VIEW**, **MOVE BUTTONS** or the keyboard, after **LEVEL** takes you to a level, or when you touch anywhere else. That touch still counts: touching FIRE closes the tray and fires. Touching MENU again only closes it.
+- Each tap on **LOOK**, **JUMP**, **CONTROLS**, **MODE** or **SENS** goes on to the next setting, and the tray (or row) stays open so you can tap again. The tray closes after **FPS**, **CAMERA**, **AUTO PLAY**, **CHEAT**, **VIEW**, **MOVE & SIZE** or the keyboard, after **LEVEL** takes you to a level, or when you touch anywhere else. That touch still counts: touching FIRE closes the tray and fires. Touching MENU again only closes it.
 - If you slide off MENU while holding it, nothing happens.
 - While the tray is open, the game's messages (such as LEVEL's count) show just under it, clear of the buttons.
 - The app **remembers GYRO, SENS, LOOK, OPACITY, FPS (the counter and the 60 or 120), CAMERA and its options, CHEAT, VIEW, JUMP, CONTROLS and where you moved the buttons** next time you open it (RUN is the game's own setting, saved with it). The `sithewok` cheat itself always starts off when you open the app: hold the CHEAT button to switch it on.

@@ -47,7 +47,7 @@ everything on a phone.
     `jkDev.c`, `iosGame_*CheatSwitch*`). No invincibility row: sithewok's.
     JUMP, ACT and DUCK are plain (the old JUMP/ACT fly and noclip holds and
     the red labels are gone on iOS; Android's touchUi.c keeps its holds).
-  - MOVE BUTTONS (MENU's tray, after CONTROLS): the DOOM 3 port's, the shared
+  - MOVE BUTTONS (MOVE & SIZE in the tray's BUTTONS panel): the DOOM 3 port's, the shared
     standard and C core in jk-files `docs/move-buttons/`
     (`src/Platform/iOS/IOSTouchLayout.c/.h`, unchanged; test
     `src/Platform/iOS/tests/IOSTouchLayoutTest.c` with JK's names). The game
@@ -137,11 +137,16 @@ everything on a phone.
   - Move stick where the left thumb lands; drag elsewhere to look.
   - QUICK SAVE / QUICK LOAD: a 0.3 s hold with a ring. Sliding off cancels; QUICK
     SAVE wins a tie.
-  - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, OPACITY, FPS,
-    AUTOPLAY, MOVE BUTTONS, keyboard.
-  - OPACITY (tray): tap = a slider under the tray, 20% to 100% in 5% steps, live,
-    saved on lift (`iosTouchOpacity`, default 100%); hold = back to 100%. Every
-    control in play follows it; the tray, its rows and the wheels stay at full.
+  - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, BUTTONS, FPS,
+    AUTOPLAY, keyboard.
+  - BUTTONS (tray; replaces OPACITY and MOVE BUTTONS): tap = a panel under the
+    tray (lit while out; a touch off it closes it) with two rows: OPACITY, a
+    slider 20% to 100% in 5% steps, live, saved on lift (`iosTouchOpacity`,
+    default 100%), its value at the right; MOVE & SIZE, which closes the panel
+    and the tray and opens MOVE BUTTONS' editor. Hold 0.45 s (ring) = 100% and
+    every button in its normal place and size (RESET's, this screen size), a
+    toast and a success haptic, the panel closed. Every control in play follows
+    OPACITY; the tray, its rows and the wheels stay at full.
   - FPS (tray): tap = show/hide the FPS readout; hold 0.45 s (ring) = 60 <-> 120
     ("FPS 60", default 60) with a toast and a haptic. Remembered
     (`iosTouchMaxFps`). A display link asks the screen for it; `iosAngle_FrameCap`

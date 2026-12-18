@@ -334,12 +334,13 @@ screen, the camera cutout and the HUD.
  NEXT   LAST    LIGHT  IR  BACTA  CAMERA  SABER  CHEAT  VIEW  (FPS)  SAVE   LOAD   MENU
  WPN    WPN     (the items' own pictures,
                  only items you have)
-      [GYRO] [RUN] [LOOK] [OPACITY] [FPS] [CAMERA] [AUTO PLAY] [CHEAT] ([LEVEL]) [VIEW] [JUMP] [CONTROLS] [keyboard]
+      [GYRO] [RUN] [LOOK] [BUTTONS] [FPS] [CAMERA] [AUTO PLAY] [CHEAT] ([LEVEL]) [VIEW] [JUMP] [CONTROLS] [keyboard]
                   (MENU's tray, when held; LEVEL only while sithewok is on; in co-op, the host's)
                                 build 80 · Nov 9            (which build this is, under the tray)
                              [MODE] [SENS]             (GYRO held in the tray)
                              [PHOTO] [SELFIES] [FREEZE] (CAMERA held in the tray)
-                             [====o=========]          (OPACITY tapped in the tray)
+                             [OPACITY ==o==== 100%]    (BUTTONS tapped in the tray)
+                             [   MOVE & SIZE      ]
                                                        POWERS (small)
       (^^)  run marker                              JUMP   FORCE
        |                                     ACT
@@ -415,7 +416,7 @@ for their cheat holds: see [Cheats](#cheats). DUCK only ever crouches.
 
 **Tap MENU** for the game's menu. **Hold MENU** until its ring fills (about
 half a second), and a small tray opens just under it with twelve buttons, from
-left to right **GYRO**, **RUN**, **LOOK**, **OPACITY**, **FPS**, **CAMERA**,
+left to right **GYRO**, **RUN**, **LOOK**, **BUTTONS**, **FPS**, **CAMERA**,
 **AUTO PLAY**, **CHEAT**, **VIEW**, **JUMP**, **CONTROLS** and the **keyboard**.
 While `sithewok` is on (in co-op, only for the host) there's a thirteenth,
 **LEVEL**, between CHEAT and VIEW.
@@ -445,18 +446,24 @@ not a button. OpenMoTS shows its own the same way.
   default), **1.25x**, **1.5x**, **2x**, **2.5x**, **3x**, then round to
   0.5x; the tray stays open. **Touch and hold** it until its ring fills to go
   back to 1x. The app remembers it. (Tilt aiming has its own SENS, under GYRO.)
-- **OPACITY:** how see-through the touch controls are, shown on the button
-  (**OPACITY 100%**, the default). A **tap** opens a slider just under the
-  tray: slide it anywhere from **20%** to **100%**, in 5% steps, and the
-  buttons, their labels, the move stick and its run marker change as you
-  slide. The app remembers it when you lift your finger (or when the slider
-  closes). Tap OPACITY again to close the slider. Any other touch closes it
-  too, including one on another tray button, which then does its own thing;
-  a touch on the slider's dark backing beside the slider does nothing.
-  **Touch and hold** OPACITY until its ring fills to go back to 100%. The
-  tray itself, the rows under it, the Force, weapon and saber wheels (and
-  the lit button that opened one) and the FPS counter always stay at full
-  strength, and the lowest is 20%, so MENU never disappears.
+- **BUTTONS:** everything about the touch buttons. A **tap** opens a small
+  panel just under the tray (BUTTONS is lit while it's open) with two rows:
+  - **OPACITY:** how see-through the touch controls are (100% is the
+    default, shown at the right). Slide it anywhere from **20%** to
+    **100%**, in 5% steps, and the buttons, their labels, the move stick and
+    its run marker change as you slide. The app remembers it when you lift
+    your finger (or when the panel closes). The tray itself, the rows under
+    it, the Force, weapon and saber wheels (and the lit button that opened
+    one) and the FPS counter always stay at full strength, and the lowest is
+    20%, so MENU never disappears.
+  - **MOVE & SIZE:** closes the tray and lets you drag and resize the
+    buttons (a bar under the top row: SIZE, ALL, RESET, DONE).
+
+  Tap BUTTONS again to close the panel. Any other touch closes it too,
+  including one on another tray button, which then does its own thing; a
+  touch on the panel's dark backing does nothing. **Touch and hold**
+  BUTTONS until its ring fills to put everything back: 100% opacity and
+  every button in its normal place and size.
 - **FPS:** shows or hides a frame-rate counter, to the left of SAVE. The FPS
   button is yellow while the counter is on.
 - **AUTO PLAY** (single player): opens the panel for a self-playing show, for
@@ -507,8 +514,8 @@ not a button. OpenMoTS shows its own the same way.
   again to close the line. While it's open, MENU and the keyboard button are
   lit yellow.
 
-GYRO, LOOK, OPACITY, JUMP and CONTROLS show their setting on the button (for example
-*GYRO OFF*, *OPACITY 60%*), and MODE and SENS show theirs. Each tap on JUMP, CONTROLS, MODE or SENS
+GYRO, LOOK, JUMP and CONTROLS show their setting on the button (for example
+*GYRO OFF*, *LOOK 1.5x*), and MODE and SENS show theirs. Each tap on JUMP, CONTROLS, MODE or SENS
 goes on to the next setting, and the tray (or row) stays open so you can tap
 again.
 
