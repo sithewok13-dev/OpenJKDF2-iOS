@@ -676,6 +676,31 @@ int iosGame_ToggleNoclip(void)
     return jkDev_Custom_ToggleNoclip();
 }
 
+// (the overlay's numbers are jkDev's)
+typedef char iosGame_assertSwitches[((int)IOSGAME_SWITCH_FLY == (int)JKDEV_SWITCH_FLY && (int)IOSGAME_SWITCH_NOCLIP == (int)JKDEV_SWITCH_NOCLIP
+                                     && (int)IOSGAME_SWITCH_SLOWMO == (int)JKDEV_SWITCH_SLOWMO && (int)IOSGAME_SWITCH_NOAI == (int)JKDEV_SWITCH_NOAI
+                                     && (int)IOSGAME_SWITCH_MAP == (int)JKDEV_SWITCH_MAP && (int)IOSGAME_NUM_SWITCHES == (int)JKDEV_SWITCH_NUM) ? 1 : -1];
+
+int iosGame_CheatSwitchesUsable(void)
+{
+    return jkDev_Custom_SwitchesUsable();
+}
+
+int iosGame_CheatSwitchIsOn(int which)
+{
+    return jkDev_Custom_SwitchIsOn(which);
+}
+
+int iosGame_SetCheatSwitch(int which, int bOn)
+{
+    return jkDev_Custom_SetSwitch(which, bOn);
+}
+
+void iosGame_CheatSwitchesOff(void)
+{
+    jkDev_Custom_SwitchesOff();
+}
+
 int iosGame_IsSithEwokOn(void)
 {
     return jkDev_Custom_SithEwokIsOn();

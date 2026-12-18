@@ -103,6 +103,7 @@ static void jkDev_Custom_TakeCheatSaber(SithThing *pPlayer);
 static void jkDev_Custom_SaberThrowForget();
 static void jkDev_Custom_KeepForceFull();
 static void jkDev_Custom_SithEwokOn(SithThing *pPlayer, int bAgain);
+static void jkDev_Custom_SwitchesEnd(); // Added: the cheat menu's switches (below)
 
 // Added: cheats in multiplayer: only if the host allows them (MULTIMODEFLAG_ALLOWCHEATS, off unless
 // set), each on the player's own self; one used marks the level, which then adds nothing to the gear a
@@ -1700,6 +1701,143 @@ int jkDev_Custom_ToggleNoclip()
     return bOn;
 }
 
+// Added: the touch overlay's cheat menu (CHEAT tapped, iosTouch.m): the games' own cheats as switches,
+// each set on or off exactly (not toggled), in single player only, whether sithewok is on or not:
+//   FLY     the engine's flying, as "eriamjh" / "freebird" (SITH_PF_FLY: JUMP rises, DUCK sinks)
+//   NOCLIP  "noclip" (through walls, flying, no damage)
+//   SLOWMO  "slowmo" / "gospeedgo" (DEBUGFLAG_SLOWMO: the game at a fifth of its speed)
+//   NOAI    "whiteflag" / "statuesque" (DEBUGFLAG_NO_AIEVENTS: the AI doesn't run, enemies stand still)
+//   MAP     "5858lvr" / "cartograph" (the whole map and everything on it, on the automap)
+// Only what a switch turned on is turned off by it again (jkDev_aSwitchOwned): one the player typed stays.
+// All of them that a switch turned on end at a new level and at a game loaded (jkDev_Custom_SwitchesEnd,
+// from jkDev_Custom_SithEwokRestored), and when the overlay's CHEAT is hidden (iosGame_CheatSwitchesOff).
+// Flying while noclip is on: kept as wanted (jkDev_bSwitchFly) and flown as noclip ends.
+static int jkDev_aSwitchOwned[JKDEV_SWITCH_NUM];
+static int jkDev_bSwitchFly = 0;
+
+static SithThing* jkDev_Custom_SwitchPlayer()
+{
+    SithThing* pPlayer;
+    if ( sithNet_isMulti || !sithWorld_g_pCurrentWorld )
+        return NULL;
+    pPlayer = sithWorld_g_pCurrentWorld->pLocalPlayer;
+    if ( !pPlayer || pPlayer->type != SITH_THING_PLAYER || pPlayer->moveType != SITH_MT_PHYSICS || (pPlayer->flags & SITH_TF_DEAD) )
+        return NULL;
+    return pPlayer;
+}
+
+int jkDev_Custom_SwitchesUsable()
+{
+    return jkDev_Custom_SwitchPlayer() != NULL;
+}
+
+int jkDev_Custom_SwitchIsOn(int which)
+{
+    SithThing* pPlayer = jkDev_Custom_SwitchPlayer();
+    switch ( which )
+    {
+        case JKDEV_SWITCH_FLY:
+            if ( g_debugmodeFlags & DEBUGFLAG_NOCLIP )
+                return jkDev_bSwitchFly;
+            return pPlayer && (pPlayer->physicsParams.flags & SITH_PF_FLY);
+        case JKDEV_SWITCH_NOCLIP:
+            return (g_debugmodeFlags & DEBUGFLAG_NOCLIP) != 0;
+        case JKDEV_SWITCH_SLOWMO:
+            return (g_debugmodeFlags & DEBUGFLAG_SLOWMO) != 0;
+        case JKDEV_SWITCH_NOAI:
+            return (g_debugmodeFlags & DEBUGFLAG_NO_AIEVENTS) != 0;
+        case JKDEV_SWITCH_MAP:
+            return (g_mapModeFlags & (SITHMAPMODE_SHOWALLTHINGS | SITHMAPMODE_SHOWALLSECTORS)) == (SITHMAPMODE_SHOWALLTHINGS | SITHMAPMODE_SHOWALLSECTORS);
+    }
+    return 0;
+}
+
+static void jkDev_Custom_SwitchFlags(int* pFlags, int bits, int bOn)
+{
+    if ( bOn )
+        *pFlags |= bits;
+    else
+        *pFlags &= ~bits;
+}
+
+// 1: on now; 0: off now; -1: can't now (multiplayer, no player, dead)
+int jkDev_Custom_SetSwitch(int which, int bOn)
+{
+    SithThing* pPlayer = jkDev_Custom_SwitchPlayer();
+    if ( !pPlayer || which < 0 || which >= JKDEV_SWITCH_NUM )
+        return -1;
+    bOn = bOn != 0;
+    if ( jkDev_Custom_SwitchIsOn(which) != bOn )
+    {
+        switch ( which )
+        {
+            case JKDEV_SWITCH_FLY:
+                jkDev_bSwitchFly = bOn;
+                if ( !(g_debugmodeFlags & DEBUGFLAG_NOCLIP) )
+                {
+                    // (as the fly cheat sets it: no gravity, flying; and back)
+                    jkDev_Custom_SwitchFlags((int*)&pPlayer->physicsParams.flags, SITH_PF_FLY, bOn);
+                    jkDev_Custom_SwitchFlags((int*)&pPlayer->physicsParams.flags, SITH_PF_USEGRAVITY, !bOn);
+                }
+                break;
+            case JKDEV_SWITCH_NOCLIP:
+                jkDev_bSwitchFly = jkDev_Custom_SwitchIsOn(JKDEV_SWITCH_FLY); // (flying as it went on: still, as it ends)
+                jkDev_CmdNoclip(NULL, ""); // (the game's own, which switches it: prints "Noclip ON" or "Noclip OFF")
+                if ( !bOn && jkDev_bSwitchFly )
+                {
+                    pPlayer->physicsParams.flags &= ~SITH_PF_USEGRAVITY;
+                    pPlayer->physicsParams.flags |= SITH_PF_FLY;
+                }
+                break;
+            case JKDEV_SWITCH_SLOWMO:
+                jkDev_Custom_SwitchFlags(&g_debugmodeFlags, DEBUGFLAG_SLOWMO, bOn);
+                break;
+            case JKDEV_SWITCH_NOAI:
+                jkDev_Custom_SwitchFlags(&g_debugmodeFlags, DEBUGFLAG_NO_AIEVENTS, bOn);
+                break;
+            case JKDEV_SWITCH_MAP:
+                jkDev_Custom_SwitchFlags((int*)&g_mapModeFlags, SITHMAPMODE_SHOWALLTHINGS | SITHMAPMODE_SHOWALLSECTORS, bOn);
+                break;
+        }
+    }
+    jkDev_aSwitchOwned[which] = bOn;
+    return jkDev_Custom_SwitchIsOn(which);
+}
+
+// Every switch a switch turned on, off again (CHEAT hidden); the rest as they are
+void jkDev_Custom_SwitchesOff()
+{
+    // (noclip first: its end can put the flying back)
+    static const int aOrder[JKDEV_SWITCH_NUM] = { JKDEV_SWITCH_NOCLIP, JKDEV_SWITCH_FLY, JKDEV_SWITCH_SLOWMO, JKDEV_SWITCH_NOAI, JKDEV_SWITCH_MAP };
+    for ( int k = 0; k < JKDEV_SWITCH_NUM; k++ )
+    {
+        const int i = aOrder[k];
+        if ( !jkDev_aSwitchOwned[i] )
+            continue;
+        if ( jkDev_Custom_SetSwitch(i, 0) < 0 )
+        {
+            // (no player to do it on: the game-wide ones by hand, flying is the player's own)
+            if ( i == JKDEV_SWITCH_NOCLIP )
+            {
+                g_debugmodeFlags &= ~DEBUGFLAG_NOCLIP;
+                sithPlayer_bNoClippingRend = 0;
+            }
+            if ( i == JKDEV_SWITCH_SLOWMO ) g_debugmodeFlags &= ~DEBUGFLAG_SLOWMO;
+            if ( i == JKDEV_SWITCH_NOAI ) g_debugmodeFlags &= ~DEBUGFLAG_NO_AIEVENTS;
+            if ( i == JKDEV_SWITCH_MAP ) g_mapModeFlags &= ~(SITHMAPMODE_SHOWALLTHINGS | SITHMAPMODE_SHOWALLSECTORS);
+        }
+        jkDev_aSwitchOwned[i] = 0;
+    }
+    jkDev_bSwitchFly = 0;
+}
+
+// A new level, or a game loaded: as above (the new level's player isn't flying; a loaded one may be,
+// as saved: landed)
+static void jkDev_Custom_SwitchesEnd()
+{
+    jkDev_Custom_SwitchesOff();
+}
+
 // Added: sithewok: a level picked by number (the touch overlay's DUCK, held: iosGame), loaded at once.
 // Levels are numbered as the episode numbers them (as "pinotnoir" takes them: Jedi Knight 1 to 21,
 // Mysteries of the Sith 1 to 13); the level itself, not the cutscene before it (pinotnoir's first entry
@@ -2069,6 +2207,7 @@ int jkDev_Custom_ToggleSithEwok()
 void jkDev_Custom_SithEwokRestored()
 {
     jkDev_pSithEwokPlayer = NULL;
+    jkDev_Custom_SwitchesEnd(); // (the cheat menu's switches: all off, those it turned on)
 }
 
 // Added: a game loaded (sithGamesave_RestoreFile): as above, and no weapon put back from the last level

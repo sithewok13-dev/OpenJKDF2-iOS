@@ -155,7 +155,7 @@ The touch controls appear once you're playing a level, and hide in menus and cut
  NEXT   LAST    LIGHT  IR  BACTA  CAMERA  SABER  CHEAT  VIEW  (FPS)  SAVE   LOAD   MENU
  WPN    WPN     (the items' own pictures,
                  only items you have)
-      [GYRO] [RUN] [LOOK] [OPACITY] [FPS] [CAMERA] [AUTO PLAY] [CHEAT] ([LEVEL]) [VIEW] [JUMP] [CONTROLS] [keyboard]
+      [GYRO] [RUN] [LOOK] [OPACITY] [FPS] [CAMERA] [AUTO PLAY] [CHEAT] ([LEVEL]) [VIEW] [JUMP] [CONTROLS] [MOVE BUTTONS] [keyboard]
                   (MENU's tray, when held; LEVEL only while sithewok is on)
                                 build 80 · Nov 9            (which build this is, under the tray)
                              [MODE] [SENS]             (GYRO held in the tray)
@@ -170,7 +170,7 @@ The touch controls appear once you're playing a level, and hide in menus and cut
                                                          [ammo gauge]
 ```
 
-Exact positions shift a little to fit your screen, the camera cutout and the HUD. Buttons are slightly see-through until you touch them. SABER shows once you have the lightsaber, and CHEAT only in cheat mode (see *Cheats*). Where the top row gets crowded, the FPS counter moves to the bottom middle of the screen.
+Exact positions shift a little to fit your screen, the camera cutout and the HUD, and you can move and size every button yourself with **MOVE BUTTONS** in MENU's tray (see *MENU's hidden tray*). Buttons are slightly see-through until you touch them. SABER shows once you have the lightsaber, and CHEAT only in cheat mode (see *Cheats*). Where the top row gets crowded, the FPS counter moves to the bottom middle of the screen.
 
 #### The camera: selfies, photos, bursts and Action Freeze
 
@@ -264,10 +264,10 @@ With **FREEZE** switched off (in CAMERA's options, below), a slide in any direct
 | **MENU** | top right corner | Tap: the game's menu (objectives, map, Jedi powers, save, load, setup). Hold: the hidden tray. |
 | **CAMERA** (the camera symbol) | top, in the middle | Hold still: a selfie. Tap: a photo. Slide sideways: a burst. Slide down: Action Freeze. Slide up: the cinematic burst. See *The camera* above. |
 | **SABER** (your sabers) | top, right of CAMERA (once you have the lightsaber) | The saber wheel: one saber or two, each hand's hilt, each blade's colour. With a FOLD in your hand, a **tap** flips it instead (one in each hand: a tap flips the right one, a double tap both). See *The lightsaber: SABER* below. |
-| **CHEAT** (the Sith emblem) | top, right of SABER (cheat mode only) | Hold for half a second: `sithewok` off or on. Red while it's on. See *Cheats* below. |
+| **CHEAT** (the Sith emblem) | top, right of SABER (cheat mode only) | Hold for half a second: `sithewok` off or on. Red while it's on. **Tap:** the cheat menu (fly, noclip, slow motion, freeze enemies, full map). See *Cheats* below. |
 | **VIEW** (1P or 3P) | top, right of CHEAT (once switched on in MENU's tray) | **Tap:** first person or third person, at once. |
 
-FIRE, ALT, DUCK, ACT, JUMP and FORCE act as soon as you touch them. LIGHT, IR, BACTA, MENU, SAVE, LOAD, CAMERA and the tray buttons act when you **lift** your finger (SAVE and LOAD, held, quick save and quick load instead), so if you touch one by mistake, slide off before you lift (on CAMERA, a slide starts a burst or Action Freeze instead: see *The camera* above). CHEAT needs a hold, so a brush past does nothing. NEXT WPN, LAST WPN and POWERS act on a quick tap when you lift, or open their wheel when you slide or hold. SABER opens its wheel however you touch it, but with a FOLD in your hand a quick tap flips the FOLD (slide or hold to open the wheel). While `sithewok` is on, JUMP and ACT show a small red second line (FLY, NOCLIP) for their cheat holds: see *Cheats* below.
+FIRE, ALT, DUCK, ACT, JUMP and FORCE act as soon as you touch them. LIGHT, IR, BACTA, MENU, SAVE, LOAD, CAMERA and the tray buttons act when you **lift** your finger (SAVE and LOAD, held, quick save and quick load instead), so if you touch one by mistake, slide off before you lift (on CAMERA, a slide starts a burst or Action Freeze instead: see *The camera* above). CHEAT switches `sithewok` only on a hold, so a brush past can't; a tap opens its cheat menu. NEXT WPN, LAST WPN and POWERS act on a quick tap when you lift, or open their wheel when you slide or hold. SABER opens its wheel however you touch it, but with a FOLD in your hand a quick tap flips the FOLD (slide or hold to open the wheel).
 
 #### MENU's hidden tray
 
@@ -287,14 +287,15 @@ FIRE, ALT, DUCK, ACT, JUMP and FORCE act as soon as you touch them. LIGHT, IR, B
 | **VIEW** | Shows or hides the **VIEW** button on the top row (yellow while it's shown). **Tap VIEW** to switch between first person (**1P**) and third person (**3P**) at once. The app remembers both; hiding the button keeps the view you picked. The game's own idle camera still swings round to show you after 30 seconds without a touch, and goes back to your view when you play on. |
 | **JUMP** | How Force Jump works: **STEPS** (the default), **SMOOTH** or **CLASSIC**. Each tap goes on to the next, and the tray stays open. See *Force Jump* below. |
 | **CONTROLS** | **NORMAL** (the default): the move stick on the left, FIRE and its buttons on the right. **SWAPPED:** the other way round, the move stick where your right thumb lands and FIRE, ALT, DUCK, ACT, JUMP and FORCE mirrored to the left. Takes effect at once, the tray stays open, and the app remembers it. The top row stays as it is. |
+| **MOVE BUTTONS** | Move and size the touch buttons yourself. The game holds still, every button shows (the items, SABER and POWERS too, so you can place them) and a bar appears under the top row. **Drag** any button to where you want it: each one moves on its own, and where you drop it, it's kept on the screen, clear of the camera cutout and of the other buttons. **Tap a button** to pick it (a gold ring): the **SIZE** slider then sizes just that one (*FIRE 120%*), from 70% to 150% in 5% steps. **Tap ALL**, or an empty part of the screen, and SIZE sizes every button at once. **Double-tap** a button to put just it back. **Hold RESET** until its ring fills to put every button back where it started, at its normal size (a quick tap only says to hold it). **DONE** closes it. MENU can be moved too, and its tray still opens in its usual place. Moves are kept for each screen size, so an iPhone and an iPad each keep their own. |
 | **Keyboard** (the keyboard symbol) | Opens the game's typing line with the iPhone keyboard, for cheats. Tap it again to close the line. |
 
 - GYRO, LOOK, OPACITY, FPS, JUMP and CONTROLS show their setting on the button (for example *GYRO OFF*, *OPACITY 60%*), and MODE and SENS show theirs.
 - Either keep your thumb down, slide it onto a tray button and lift, or lift first and then tap one. Anywhere on the tray's dark backing counts as the nearest button.
-- Each tap on **LOOK**, **JUMP**, **CONTROLS**, **MODE** or **SENS** goes on to the next setting, and the tray (or row) stays open so you can tap again. The tray closes after **FPS**, **CAMERA**, **AUTO PLAY**, **CHEAT**, **VIEW** or the keyboard, after **LEVEL** takes you to a level, or when you touch anywhere else. That touch still counts: touching FIRE closes the tray and fires. Touching MENU again only closes it.
+- Each tap on **LOOK**, **JUMP**, **CONTROLS**, **MODE** or **SENS** goes on to the next setting, and the tray (or row) stays open so you can tap again. The tray closes after **FPS**, **CAMERA**, **AUTO PLAY**, **CHEAT**, **VIEW**, **MOVE BUTTONS** or the keyboard, after **LEVEL** takes you to a level, or when you touch anywhere else. That touch still counts: touching FIRE closes the tray and fires. Touching MENU again only closes it.
 - If you slide off MENU while holding it, nothing happens.
 - While the tray is open, the game's messages (such as LEVEL's count) show just under it, clear of the buttons.
-- The app **remembers GYRO, SENS, LOOK, OPACITY, FPS (the counter and the 60 or 120), CAMERA and its options, CHEAT, VIEW, JUMP and CONTROLS** next time you open it (RUN is the game's own setting, saved with it). The `sithewok` cheat itself always starts off when you open the app: hold the CHEAT button to switch it on.
+- The app **remembers GYRO, SENS, LOOK, OPACITY, FPS (the counter and the 60 or 120), CAMERA and its options, CHEAT, VIEW, JUMP, CONTROLS and where you moved the buttons** next time you open it (RUN is the game's own setting, saved with it). The `sithewok` cheat itself always starts off when you open the app: hold the CHEAT button to switch it on.
 - On smaller screens (camera cutout on the right, Display Zoom, a large HUD Scale) the tray sits further left, so it stays clear of FORCE and the buttons around FIRE.
 
 #### AUTO PLAY: a self-playing show
@@ -472,17 +473,21 @@ While you're typing, most touch buttons don't work. A swipe or long press on POW
 - **The Force catches you** if you fall into a bottomless pit: a soft blue flash, and you're back on the ledge you fell from.
 - **Saber Throw** (Jedi Knight) is on the Force wheel at four stars, and costs no Force (see *Saber Throw* above).
 - **It stays on** through new levels and loaded games, and puts everything back at the start of each level. Your weapon in hand and your selected Force power come with you to the next level.
-- **JUMP and ACT get new holds** (each shows its name in small red letters under the button while the cheat is on), and **LEVEL** in MENU's tray picks a level:
-  - **Hold JUMP** still for half a second (a ring fills): **fly**. You float, forward goes where you look, hold JUMP to rise and DUCK to sink. Hold JUMP again for half a second, or **double-tap JUMP**, to land. Walls still stop you.
-  - **Hold ACT** still for half a second: **noclip**, flying straight through walls. Hold it again to switch it off.
-  - **LEVEL** in MENU's tray (hold MENU; LEVEL is right of CHEAT while the cheat is on): **pick a level**. Tap it for a list of the levels by name, or hold it to count to one (after half a second **LEVEL 1**, then up one every 0.4 seconds), and lift to go there.
-  - A quick press of JUMP or ACT does what it always does. **DUCK only ever crouches** (before v0.8-beta2, holding it picked a level).
+- **LEVEL** in MENU's tray (hold MENU; LEVEL is right of CHEAT while the cheat is on) **picks a level**. Tap it for a list of the levels by name, or hold it to count to one (after half a second **LEVEL 1**, then up one every 0.4 seconds), and lift to go there.
+- **JUMP, ACT and DUCK only ever jump, act and crouch.** Flying and noclip are in the cheat menu (below).
 
-**Typing `sithewok` again switches it off** (so does the CHEAT button, below): no more invincibility, endless Force, safe falls, flying or noclip. You keep the weapons, items and Force powers it gave you, except a lightsaber you only had from the cheat. Type `sithewok` once more to switch it back on and fill everything back up. It also goes off when you close the app (swipe it away).
+**Typing `sithewok` again switches it off** (so does the CHEAT button, below): no more invincibility, endless Force or safe falls. You keep the weapons, items and Force powers it gave you, except a lightsaber you only had from the cheat. Type `sithewok` once more to switch it back on and fill everything back up. It also goes off when you close the app (swipe it away).
 
 **Cheat mode: the CHEAT button.** Hold **MENU** and tap **CHEAT** in the tray. A **CHEAT** button with the **red Sith emblem** appears on the top row and `sithewok` goes on. If you've added sound clips of your own (see *Your own Emperor* below), the Emperor greets you with one of them, and he does whenever `sithewok` goes on: with CHEAT in the tray, by holding the CHEAT button, or by typing it. He stays quiet when it goes off. Then:
 
-- **Hold CHEAT** for half a second (a ring fills) to switch `sithewok` off (the emblem goes grey) or on again (red). A tap does nothing, so you can't switch it by accident.
+- **Hold CHEAT** for half a second (a ring fills) to switch `sithewok` off (the emblem goes grey) or on again (red). A tap never switches it, so you can't by accident.
+- **Tap CHEAT** for the **cheat menu** (single player): a dark panel under the button with a row for each of the game's own cheats, its name, a line saying what it does, and **ON** or **OFF** (gold while on). Tap a row to switch it; the menu stays open so you can switch another. Touch anywhere else to close it (that touch does nothing more). The game holds still while it's open. The rows:
+  - **Fly** (the game's `eriamjh`, `freebird` in Mysteries of the Sith): no gravity; forward goes where you look, hold **JUMP** to rise and **DUCK** to sink. Walls still stop you.
+  - **Noclip** (`noclip`): fly straight through walls; JUMP and DUCK rise and sink here too. Switched off, you fall again (or keep flying, if Fly is on).
+  - **Slow motion** (`slowmo`, `gospeedgo`): the whole game at a fifth of its speed.
+  - **Freeze enemies** (`whiteflag`, `statuesque`): the enemies' minds stop, so they stand where they are and don't fight.
+  - **Full map** (`5858lvr`, `cartograph`): the whole level shows on the map, every room and everything in it.
+- **The cheat menu works with or without `sithewok`.** Its switches are separate from it: `sithewok` going on or off doesn't change them. They all go off when a new level starts or a game is loaded, and when you leave cheat mode. The menu only turns off what it turned on itself (a cheat you typed stays as you left it). There's no invincibility row: that's what `sithewok` gives.
 - **Typing works too:** typing `sithewok` while it's off switches it on and brings the CHEAT button back. Typing `sithewok` while it's on switches it off and the button goes away. Holding the button instead leaves it on screen, grey.
 - **To leave cheat mode,** tap CHEAT in the tray again: `sithewok` goes off and the button goes away.
 - The app remembers cheat mode, but `sithewok` itself starts off each time you open the app: hold CHEAT to switch it on.
@@ -680,7 +685,7 @@ The setup guide has more, including co-op saves and opening a port on your route
 - **Saber Throw** is the game's own Force power here, so the saber wheel has no SABER THROW switch. A thrown saber keeps its hilt, its colours and FILM. On a keyboard, key 1 switches to the fists as always: flip a FOLD with SABER or the weapon wheel.
 - **Cheats** go in the typing line as in Jedi Knight (see *Cheats* above). Mysteries of the Sith's own cheats work: `diediedie` (weapons), `gimmestuff` (items), `morelife` (health and shields), `trixie` (Force meter), `cartograph` (map), `iamagod` (every Force power), `trainme` (Force level-up), `boinga on` / `boinga off` (invincibility), `freebird` (fly) and `gameover` (finishes the level). The Jedi Knight names work here too, except `imayoda` and `sithlord`, which do nothing in Mysteries of the Sith.
 
-**`sithewok`** works in Mysteries of the Sith too, with everything it does in Jedi Knight: all weapons and ammo, all items, every Force power at 4 stars with the top Jedi rank, full health and shields, invincibility, the endless Force, safe falls, the Force catching you in pits, flying, noclip, and picking a level with LEVEL in MENU's tray (13 levels). Cheat mode and the CHEAT button work the same way. The catches in Mysteries of the Sith:
+**`sithewok`** works in Mysteries of the Sith too, with everything it does in Jedi Knight: all weapons and ammo, all items, every Force power at 4 stars with the top Jedi rank, full health and shields, invincibility, the endless Force, safe falls, the Force catching you in pits, and picking a level with LEVEL in MENU's tray (13 levels). Cheat mode, the CHEAT button and its cheat menu work the same way. The catches in Mysteries of the Sith:
 
 - **Your Force powers stay through the Force screen at the end of each level.** Normally Mysteries of the Sith takes back powers beyond what your rank allows. This lasts until the app is closed, in any game you play (also after you switch `sithewok` off). If you load a game saved with these powers after reopening the app, switch `sithewok` on again before the level ends, or the Force screen turns them back into stars.
 - While you have them, the Force screen's *Choose* numbers and left-over stars don't matter: just tap *Ok*.

@@ -102,6 +102,12 @@ int jkDev_Custom_ToggleFlight(); // Added
 int jkDev_Custom_IsFlying(); // Added
 int jkDev_Custom_CanNoclip(); // Added
 int jkDev_Custom_ToggleNoclip(); // Added
+// Added: the touch overlay's cheat menu: the games' own cheats as switches (jkDev.c)
+enum { JKDEV_SWITCH_FLY = 0, JKDEV_SWITCH_NOCLIP, JKDEV_SWITCH_SLOWMO, JKDEV_SWITCH_NOAI, JKDEV_SWITCH_MAP, JKDEV_SWITCH_NUM };
+int jkDev_Custom_SwitchesUsable(); // Added
+int jkDev_Custom_SwitchIsOn(int which); // Added
+int jkDev_Custom_SetSwitch(int which, int bOn); // Added
+void jkDev_Custom_SwitchesOff(); // Added
 int jkDev_Custom_CanPickLevel(); // Added
 int jkDev_Custom_NumLevels(); // Added
 int jkDev_Custom_GoToLevel(int level); // Added

@@ -135,6 +135,8 @@ void iosGame_SelectItem(int bin);
 #define IOSGAME_HOLD_PADMENU 16 // a game controller's options are open (iosPad)
 #define IOSGAME_HOLD_LEVELS 32 // the touch overlay's level list is open (cheat mode)
 #define IOSGAME_HOLD_AUTOPLAY 64 // the touch overlay's AUTOPLAY panel is open
+#define IOSGAME_HOLD_MOVE 128 // the touch overlay's MOVE BUTTONS is open
+#define IOSGAME_HOLD_CHEATMENU 256 // the touch overlay's cheat menu is open (CHEAT tapped)
 void iosGame_SetHoldReason(int reason, int bHold);
 
 // The wheels' reason (IOSGAME_HOLD_WHEEL).
@@ -180,15 +182,29 @@ void iosGame_SetAlwaysRun(int bOn);
 
 // The sithewok cheat's flight (jkDev_Custom_ToggleFlight): whether it can be
 // switched now (sithewok on, single player, not noclip, alive), and switching
-// it (1: flying now; 0: not; -1: can't). The touch overlay's JUMP held still
-// IOSTOUCH_FLY_HOLD switches it.
+// it (1: flying now; 0: not; -1: can't). Android's touch overlay's JUMP held
+// still switches it (iOS's: the cheat menu, iosGame_SetCheatSwitch).
 int iosGame_CanFly(void);
 int iosGame_ToggleFlight(void);
 
-// ...and its noclip, likewise (jkDev_Custom_ToggleNoclip): the touch
-// overlay's ACT held still IOSTOUCH_FLY_HOLD switches it.
+// ...and its noclip, likewise (jkDev_Custom_ToggleNoclip): Android's touch
+// overlay's ACT held still switches it.
 int iosGame_CanNoclip(void);
 int iosGame_ToggleNoclip(void);
+
+// The touch overlay's cheat menu (a tap on CHEAT): the games' own cheats as
+// switches (jkDev_Custom_SetSwitch), single player only, sithewok on or not:
+// IOSGAME_SWITCH_FLY (as "eriamjh": JUMP rises, DUCK sinks), _NOCLIP,
+// _SLOWMO ("slowmo": a fifth of the speed), _NOAI ("whiteflag": the AI off,
+// enemies stand still), _MAP ("5858lvr": the whole map). Whether they can be
+// switched now; each one's state; setting one (1: on now; 0: off; -1:
+// can't); and all those the menu turned on, off (CHEAT hidden). A new level
+// or a game loaded ends those the menu turned on, by itself.
+enum { IOSGAME_SWITCH_FLY = 0, IOSGAME_SWITCH_NOCLIP, IOSGAME_SWITCH_SLOWMO, IOSGAME_SWITCH_NOAI, IOSGAME_SWITCH_MAP, IOSGAME_NUM_SWITCHES };
+int iosGame_CheatSwitchesUsable(void);
+int iosGame_CheatSwitchIsOn(int which);
+int iosGame_SetCheatSwitch(int which, int bOn);
+void iosGame_CheatSwitchesOff(void);
 
 // ...and its level pick (jkDev_Custom_GoToLevel): how many levels can be
 // picked now (0: none, sithewok off or multiplayer), and loading one by
@@ -225,8 +241,8 @@ void iosGame_ViewKeyCycled(void);
 // The game's sound effects volume (0..1, the Sound setup screen's)
 float iosGame_SfxVolume(void);
 
-// Whether sithewok's flight is on now (JUMP held rises then, rather than
-// switching it off: a double tap does that)
+// Whether sithewok's flight is on now (Android's overlay: JUMP held rises
+// then, rather than switching it off: a double tap does that)
 int iosGame_IsFlying(void);
 int iosGame_GoToLevel(int level);
 // The level list (the touch overlay's LEVEL, in cheat mode,

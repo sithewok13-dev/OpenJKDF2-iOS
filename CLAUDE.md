@@ -32,6 +32,36 @@ everything on a phone.
     tap, the liquid flashing; slid off, none), no hold.
   - QUICK SAVE / QUICK LOAD are labelled SAVE / LOAD, and a tap opens the game's
     own Save or Load screen (iOS; Android's overlay is still hold only).
+  - CHEAT (sithewok): held 0.5 s = sithewok on/off (as ever); a tap = the
+    **cheat menu** (the Half-Life port's design, its
+    `Documentation/ios-cheat-menu.md`): a dark rounded panel under CHEAT (above
+    it without room), a row per switch of the games' own cheats: Fly
+    (eriamjh/freebird: PF_FLY, JUMP rises, DUCK sinks), Noclip (noclip), Slow
+    motion (slowmo/gospeedgo), Freeze enemies (whiteflag/statuesque: AI
+    events off), Full map (5858lvr/cartograph); name, a line, ON/OFF (gold).
+    A row tap switches it, the menu stays; a touch elsewhere closes it and
+    does nothing more; the game held still (`IOSGAME_HOLD_CHEATMENU`); single
+    player. Independent of sithewok; all off at a new level or loaded save
+    (`jkDev_Custom_SithEwokRestored`) and when cheat mode is left; only what a
+    switch turned on is turned off (`jkDev_Custom_SetSwitch` and friends in
+    `jkDev.c`, `iosGame_*CheatSwitch*`). No invincibility row: sithewok's.
+    JUMP, ACT and DUCK are plain (the old JUMP/ACT fly and noclip holds and
+    the red labels are gone on iOS; Android's touchUi.c keeps its holds).
+  - MOVE BUTTONS (MENU's tray, after CONTROLS): the DOOM 3 port's, the shared
+    standard and C core in jk-files `docs/move-buttons/`
+    (`src/Platform/iOS/IOSTouchLayout.c/.h`, unchanged; test
+    `src/Platform/iOS/tests/IOSTouchLayoutTest.c` with JK's names). The game
+    held (`IOSGAME_HOLD_MOVE`); every button in play (FIRE..VIEW, the items,
+    SABER and POWERS too; CAMERA, CHEAT and VIEW if switched on) dragged on its
+    own; tap = picked (gold ring), SIZE then sizes it alone; empty screen or
+    ALL = every button; 70-150%, 5% steps; double tap = that one back; RESET
+    held 0.5 s = all back; DONE. MENU moves too (its tray opens from its
+    normal place). Kept per screen size (`iosTouchButtonOffsets_<w>x<h>`); the
+    buttons round FIRE kept unswapped (CONTROLS SWAPPED mirrors them). Sizes:
+    the view scaled, drawn at its normal radius inside, `.radius` the drawn
+    size (touches, clearances); words whole on a line (`fitLabel:`, not the
+    pictures). `applyMoves` runs after the layout, before the FPS label, the
+    top text and the stand-in places.
 - **Mysteries of the Sith** is a separate app, **OpenMoTS**
   (`packaging/ios/make_mots_app.sh`), with its own bundle id and Files folder.
 - **AUTOPLAY** (both apps), a self-playing show for screen recordings: MENU's
@@ -108,7 +138,7 @@ everything on a phone.
   - QUICK SAVE / QUICK LOAD: a 0.3 s hold with a ring. Sliding off cancels; QUICK
     SAVE wins a tie.
   - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, OPACITY, FPS,
-    AUTOPLAY, keyboard.
+    AUTOPLAY, MOVE BUTTONS, keyboard.
   - OPACITY (tray): tap = a slider under the tray, 20% to 100% in 5% steps, live,
     saved on lift (`iosTouchOpacity`, default 100%); hold = back to 100%. Every
     control in play follows it; the tray, its rows and the wheels stay at full.
