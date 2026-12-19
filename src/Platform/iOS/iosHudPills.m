@@ -7,9 +7,8 @@
 // dividers; the red cross and health, the green shield and shields, the ammo
 // in red, the Force (the game's own fire art in a small round badge, and an
 // orange-gold bar) over the battery (its glyph and six green marks). The
-// numbers' glow is a few wide strokes of their colour at low strength (the
-// same on the screen and in a photo's bitmap, where Core Graphics' shadows
-// would be measured differently).
+// numbers are plain, with no glow (the owner's call: cleaner); the warnings
+// are their colour (health's pulsing, the ammo's lighter).
 
 #import <UIKit/UIKit.h>
 #include <math.h>
@@ -23,7 +22,7 @@
 
 unsigned char* jkHud_IosForceArtRGBA(int* pW, int* pH); // (jkHud.c)
 
-// what is drawn round a pill (its shadow, the numbers' glow), in units
+// what is drawn round a pill (its shadow), in units
 #define PILLS_MARGIN 12.0
 
 // ------------------------------------------------------------ the state
@@ -72,25 +71,6 @@ static void FillRoundRect(CGContextRef c, CGRect r, CGFloat rad)
     CGContextFillPath(c);
 }
 
-// The path in c glowing in this colour: a few strokes, widest faintest
-// (spread: how far out it reaches; a: its strength next to the shape)
-static void GlowPath(CGContextRef c, CGPathRef path, int r, int g, int b, CGFloat spread, CGFloat a)
-{
-    if (!path || a <= 0.0 || spread <= 0.0) return;
-    CGContextSaveGState(c);
-    CGContextSetLineJoin(c, kCGLineJoinRound);
-    CGContextSetLineCap(c, kCGLineCapRound);
-    const int n = 4;
-    for (int k = n; k >= 1; k--) {
-        CGContextBeginPath(c);
-        CGContextAddPath(c, path);
-        CGContextSetLineWidth(c, 2.0 * spread * k / n);
-        SetStroke(c, r, g, b, fmin(a / n * 1.15, 1.0));
-        CGContextStrokePath(c);
-    }
-    CGContextRestoreGState(c);
-}
-
 // ------------------------------------------------------------ the numbers
 
 static const char* const kSegs[10] = { "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg" };
@@ -122,12 +102,15 @@ static void AddSegment(CGMutablePathRef p, CGFloat ox, CGFloat oy, CGFloat h, ch
 }
 
 // DIGITAL: three cells, the number to the right, the cells it doesn't use
-// (and every segment it doesn't light) faintly there, as an unlit display's;
+// (and every segment it doesn't light) very faintly there, as an unlit
+// display's (a third of the mockup's strength, so the number reads cleanly);
 // "-1" draws "---"
 #define DIGIT_H 30.0      // (units)
 #define DIGIT_ADV ((0.54 + 0.17) * DIGIT_H)
 
-static void DrawSegNumber(CGContextRef c, CGFloat x, CGFloat cy, CGFloat u, int value, int r, int g, int b, CGFloat glow, CGFloat spread)
+#define DIGIT_GHOST (11.0 / 255.0)
+
+static void DrawSegNumber(CGContextRef c, CGFloat x, CGFloat cy, CGFloat u, int value, int r, int g, int b)
 {
     char txt[8];
     if (value < 0) strcpy(txt, "---");
@@ -144,9 +127,8 @@ static void DrawSegNumber(CGContextRef c, CGFloat x, CGFloat cy, CGFloat u, int 
     }
     CGContextBeginPath(c);
     CGContextAddPath(c, unlit);
-    SetFill(c, r, g, b, 34.0 / 255.0);
+    SetFill(c, r, g, b, DIGIT_GHOST);
     CGContextFillPath(c);
-    GlowPath(c, lit, r, g, b, spread * u, glow);
     CGContextBeginPath(c);
     CGContextAddPath(c, lit);
     SetFill(c, r, g, b, 1.0);
@@ -174,7 +156,7 @@ static UIFont* ModernFont(CGFloat u)
     return [UIFont monospacedDigitSystemFontOfSize:fmax(MODERN_CAP * u / ModernCapRatio(), 1.0) weight:UIFontWeightBold];
 }
 
-static void DrawTextNumber(CGContextRef c, CGFloat x, CGFloat w, CGFloat cy, CGFloat u, int value, int r, int g, int b, CGFloat glow, CGFloat spread)
+static void DrawTextNumber(CGContextRef c, CGFloat x, CGFloat w, CGFloat cy, CGFloat u, int value, int r, int g, int b)
 {
     NSString* txt = value < 0 ? @"---" : [NSString stringWithFormat:@"%d", value > 999 ? 999 : value];
     UIFont* f = ModernFont(u);
@@ -182,17 +164,6 @@ static void DrawTextNumber(CGContextRef c, CGFloat x, CGFloat w, CGFloat cy, CGF
     const CGSize sz = [txt sizeWithAttributes:@{ NSFontAttributeName: f }];
     const CGPoint at = CGPointMake(x + (w - sz.width) * 0.5, cy + f.capHeight * 0.5 - f.ascender);
     UIGraphicsPushContext(c);
-    if (glow > 0.0) {
-        // (the glow: the letters stroked wide and faint, as the digits are)
-        const int n = 4;
-        for (int k = n; k >= 1; k--) {
-            const CGFloat width = 2.0 * spread * u * k / n;
-            UIColor* gc = [UIColor colorWithRed:r / 255.0 green:g / 255.0 blue:b / 255.0 alpha:fmin(glow / n * 1.15, 1.0)];
-            [txt drawAtPoint:at withAttributes:@{ NSFontAttributeName: f, NSForegroundColorAttributeName: [UIColor clearColor],
-                                                  NSStrokeColorAttributeName: gc,
-                                                  NSStrokeWidthAttributeName: @(width / f.pointSize * 100.0) }];
-        }
-    }
     [txt drawAtPoint:at withAttributes:@{ NSFontAttributeName: f, NSForegroundColorAttributeName: col }];
     UIGraphicsPopContext();
 }
@@ -209,16 +180,15 @@ float iosHudPills_NumberWidth(int font)
 
 // ------------------------------------------------------------ the icons
 
-static void DrawCross(CGContextRef c, CGFloat x, CGFloat cy, CGFloat u, CGFloat glow)
+static void DrawCross(CGContextRef c, CGFloat x, CGFloat cy, CGFloat u, int r, int g, int b)
 {
     const CGFloat sz = 24.0 * u, t = sz * 0.36, rad = 2.2 * u;
     CGMutablePathRef p = CGPathCreateMutable();
     CGPathAddRoundedRect(p, NULL, CGRectMake(x, cy - t / 2, sz, t), fmin(rad, t / 2), fmin(rad, t / 2));
     CGPathAddRoundedRect(p, NULL, CGRectMake(x + sz / 2 - t / 2, cy - sz / 2, t, sz), fmin(rad, t / 2), fmin(rad, t / 2));
-    GlowPath(c, p, 236, 40, 34, 7.0 * u, glow);
     CGContextBeginPath(c);
     CGContextAddPath(c, p);
-    SetFill(c, 236, 40, 34, 1.0);
+    SetFill(c, r, g, b, 1.0);
     CGContextFillPath(c);
     CGPathRelease(p);
 }
@@ -390,11 +360,10 @@ static void DrawDivider(CGContextRef c, CGFloat x, CGFloat cy, CGFloat u)
     CGContextFillRect(c, CGRectMake(x + 17.0 * u, cy - 19.0 * u, 1.6 * u, 38.0 * u));
 }
 
-static void DrawNumber(CGContextRef c, int font, CGFloat x, CGFloat w, CGFloat cy, CGFloat u, int value, int r, int g, int b,
-                       CGFloat glow, CGFloat spread)
+static void DrawNumber(CGContextRef c, int font, CGFloat x, CGFloat w, CGFloat cy, CGFloat u, int value, int r, int g, int b)
 {
-    if (font == IOSHUDPILLS_FONT_MODERN) DrawTextNumber(c, x, w, cy, u, value, r, g, b, glow, spread);
-    else DrawSegNumber(c, x + (w - (3.0 * DIGIT_ADV - 0.17 * DIGIT_H) * u) * 0.5, cy, u, value, r, g, b, glow, spread);
+    if (font == IOSHUDPILLS_FONT_MODERN) DrawTextNumber(c, x, w, cy, u, value, r, g, b);
+    else DrawSegNumber(c, x + (w - (3.0 * DIGIT_ADV - 0.17 * DIGIT_H) * u) * 0.5, cy, u, value, r, g, b);
 }
 
 // A pill (IOSHUDGAUGE_PILL_*) with its outline at pr, in c (points, y down)
@@ -417,20 +386,22 @@ static void DrawPill(CGContextRef c, CGRect pr, int piece, int font, const iosGa
     AddRoundRect(c, CGRectInset(pr, 0.95 * u, 0.95 * u), pr.size.height / 2 - 0.95 * u);
     CGContextStrokePath(c);
     CGContextRestoreGState(c);
-    // the warnings: health under 25 pulsing (twice a second), the ammo low
-    // (strictly under a quarter of what there can be, or none) glowing more
+    // the warnings, no glow: health under 25 pulsing (twice a second) between
+    // its red and a light red, the cross with it; the ammo low (strictly
+    // under a quarter of what there can be, or none) a light warning red
     const CGFloat p = pulse >= 0 ? pulse / 10.0 : 0.0;
-    const CGFloat healthGlow = pulse >= 0 ? 0.6 + 1.2 * p : 0.6, healthSpread = pulse >= 0 ? 7.0 + 4.0 * p : 7.0;
+    const int hg = (int)lround(52.0 + (170.0 - 52.0) * p), hb = (int)lround(40.0 + (150.0 - 40.0) * p);
+    const int cg = (int)lround(40.0 + (170.0 - 40.0) * p), cb = (int)lround(34.0 + (150.0 - 34.0) * p);
     const int bAmmoLow = v->ammo >= 0 && (v->ammo == 0 || (v->ammoMax > 0 && v->ammo * 4 < v->ammoMax));
     for (int i = 0; i < IOSHUDPILL_NUM_PARTS; i++) {
         if (lay.x[i] < 0.0f) continue;
         const CGFloat x = x0 + lay.x[i] * u, w = lay.w[i] * u;
         switch (i) {
-        case IOSHUDPILL_CROSS: DrawCross(c, x, cy, u, pulse >= 0 ? healthGlow * 0.8 : 0.0); break;
-        case IOSHUDPILL_HEALTH: DrawNumber(c, font, x, w, cy, u, v->health, 255, 52, 40, healthGlow, healthSpread); break;
+        case IOSHUDPILL_CROSS: DrawCross(c, x, cy, u, pulse >= 0 ? 255 : 236, cg, cb); break;
+        case IOSHUDPILL_HEALTH: DrawNumber(c, font, x, w, cy, u, v->health, 255, hg, hb); break;
         case IOSHUDPILL_SHIELDICON: DrawShield(c, x, cy, u); break;
-        case IOSHUDPILL_SHIELDS: DrawNumber(c, font, x, w, cy, u, v->shields, 64, 236, 78, 0.6, 7.0); break;
-        case IOSHUDPILL_AMMO: DrawNumber(c, font, x, w, cy, u, v->ammo, 255, 52, 40, bAmmoLow ? 1.3 : 0.6, bAmmoLow ? 10.0 : 7.0); break;
+        case IOSHUDPILL_SHIELDS: DrawNumber(c, font, x, w, cy, u, v->shields, 64, 236, 78); break;
+        case IOSHUDPILL_AMMO: DrawNumber(c, font, x, w, cy, u, v->ammo, 255, bAmmoLow ? 140 : 52, bAmmoLow ? 120 : 40); break;
         case IOSHUDPILL_FORCE: DrawForceBattery(c, x, w, cy, u, v); break;
         default: DrawDivider(c, x, cy, u); break;
         }

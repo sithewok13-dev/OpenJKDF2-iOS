@@ -944,7 +944,7 @@ typedef struct {
 
 static iosTouchSlot iosTouch_aSlots[IOSTOUCH_MAX_TOUCHES];
 
-// MOVE BUTTONS (the tray's BUTTONS, its panel's MOVE & SIZE; the standard is the owner's, from
+// MOVE BUTTONS (the tray's BUTTONS, its panel's MOVE & SIZE, and HUD's, for the HUD's pieces; the standard is the owner's, from
 // the DOOM 3 port, the same in every port): the game holds still
 // (IOSGAME_HOLD_MOVE, single player) and every button in play shows, ringed,
 // MENU too (no stick, no look); a finger drags one anywhere, each button on
@@ -972,6 +972,7 @@ static iosTouchSlot iosTouch_aSlots[IOSTOUCH_MAX_TOUCHES];
 #define IOSTOUCH_MOVE_CORNER 30.0 // (how far down from the top a moved button keeps inside the safe area across: the rounded corners)
 #define IOSTOUCH_MOVE_RESET_HOLD 0.5
 static int iosTouch_bMoving = 0;
+static int iosTouch_bMoveHud = 0; // (the editor opened from HUD's panel: the HUD's pieces only; from BUTTONS': the buttons only)
 static float iosTouch_aMoveX[BTN_MOVE_COUNT], iosTouch_aMoveY[BTN_MOVE_COUNT]; // (points; unswapped for the buttons round FIRE)
 static float iosTouch_aMoveSize[BTN_MOVE_COUNT];   // (1: the normal size; set as the overlay is made)
 static float iosTouch_aBaseRadius[BTN_MOVE_COUNT]; // (each button's normal radius: iosTouch_aButtons' radius is it times its size, once laid out)
@@ -989,9 +990,9 @@ static const char* const iosTouch_aMoveTitles[BTN_MOVE_COUNT] = {
 };
 
 // The HUD's two corner gauges (health and shields left, ammo and the Force
-// right: drawn by the game, jkHud.c) are in the editor too, each shown as an
-// outline where the game draws it, picked, dragged and sized as a button
-// is (SIZE, a double tap, RESET; ALL sizes only the buttons). Sideways each
+// right: drawn by the game, jkHud.c) are in the HUD's editor (HUD's MOVE &
+// SIZE), each shown as an outline where the game draws it, picked, dragged
+// and sized as a button is (SIZE, a double tap, RESET, ALL). Sideways each
 // stays against its own screen edge (the art's straps end in a straight cut
 // only the edge hides): it only moves up and down, never lower than its
 // normal place (clear of the home indicator) and its top on screen
@@ -1008,7 +1009,10 @@ static const char* const iosTouch_aGaugeNames[IOSHUDGAUGE_COUNT] = { "LGAUGE", "
 static const char* const iosTouch_aGaugeTitles[IOSHUDGAUGE_COUNT] = { "HEALTH", "AMMO", "HEALTH", "AMMO", "HUD" };
 // The pills of the HUD's SPLIT and STRIP looks (iosHudPills.m) are pieces
 // of the editor too (LPILL, RPILL, CPILL; outlines HEALTH, AMMO, HUD): only
-// the look's own show. ALL sizes the buttons and the pills, not the gauges.
+// the look's own show. The editor is one or the other (iosTouch_bMoveHud):
+// from BUTTONS' panel the buttons only; from HUD's panel the HUD's pieces
+// only (the dials or the pills, the buttons dimmed and left be), its ALL and
+// RESET theirs.
 //
 // HUD's panel (the tray's HUD): LOOK, SPLIT / STRIP / CLASSIC / NONE
 // (iosHudGauge_SetLook, read by the game: CLASSIC its gauges, the others
@@ -1022,17 +1026,21 @@ static const char* const iosTouch_aGaugeTitles[IOSHUDGAUGE_COUNT] = { "HEALTH", 
 #define IOSTOUCH_HUDLOOK_DEFAULTS_KEY @"iosTouchHud"
 #define IOSTOUCH_HUDFONT_DEFAULTS_KEY @"iosTouchHudFont"
 #define IOSTOUCH_HUD_W 360.0
-// (its rows: LOOK always; FONT only for SPLIT and STRIP; HUD not for NONE)
+// (its rows: LOOK always; FONT only for SPLIT and STRIP; HUD and MOVE &
+// SIZE -- the editor with the HUD's own pieces -- not for NONE)
+#define IOSTOUCH_HUD_ROWS 4
 static int iosTouch_HudRowShown(int row)
 {
     const int look = iosHudGauge_Look();
     if (row == 1) return look == IOSHUDLOOK_SPLIT || look == IOSHUDLOOK_STRIP;
-    if (row == 2) return look != IOSHUDLOOK_NONE;
+    if (row == 2 || row == 3) return look != IOSHUDLOOK_NONE;
     return row == 0;
 }
 static int iosTouch_HudRows(void)
 {
-    return iosTouch_HudRowShown(0) + iosTouch_HudRowShown(1) + iosTouch_HudRowShown(2);
+    int n = 0;
+    for (int r = 0; r < IOSTOUCH_HUD_ROWS; r++) n += iosTouch_HudRowShown(r);
+    return n;
 }
 
 static int iosTouch_Movable(int b)
@@ -1938,6 +1946,7 @@ typedef struct {
     UIButton* aHudFontChip[2]; // ...FONT's, DIGITAL and MODERN...
     UISlider* hudOpacitySlider; // ...and HUD's slider (the HUD's strength), its value
     UILabel* hudOpacityValue;
+    UIButton* hudMoveButton;   // ...and MOVE & SIZE, the editor with the HUD's pieces only
     UIButton* moveSizeButton;  // ...MOVE & SIZE (the editor)...
     NSMutableArray<UIButton*>* iconThumbs; // ...and ICON's pictures (only with icons to pick)
     CAShapeLayer* runTrayChevrons; // the tray's RUN: the run marker's "^^"
@@ -2083,7 +2092,9 @@ typedef struct {
 - (void)tickAutoplay:(CFTimeInterval)now;
 - (void)tickScene:(CFTimeInterval)now;
 - (void)autoplayLifted:(iosTouchSlot*)s at:(CGPoint)p cancelled:(int)bCancelled time:(NSTimeInterval)t;
-- (void)startMoving;
+- (void)startMovingHud:(int)bHud;
+- (void)hudMoveTapped;
+- (void)resetMovesOfHud:(int)bHud;
 - (void)resetMoves;
 - (void)moveSizeTapped;
 - (void)buttonsBackToNormal;
@@ -4225,7 +4236,7 @@ static CGFloat iosTouch_PillLift(CGFloat W, const CGFloat* x, const CGFloat* y, 
             if (t > 0.0) alpha *= MAX(0.0, 1.0 - t / IOSTOUCH_BACTA_FADE);
         }
         if (!bTray && !bWheel) alpha *= iosTouch_opacity; // (OPACITY: the touch controls; the tray, its rows and an open wheel's button at full)
-        if (iosTouch_bMoving && iosTouch_Movable(i)) alpha = 1.0; // (MOVE BUTTONS: every button plain to see)
+        if (iosTouch_bMoving && iosTouch_Movable(i)) alpha = iosTouch_bMoveHud ? 0.2 : 1.0; // (MOVE BUTTONS: every button plain to see; the HUD's editor: dimmed, not picked)
         aButtonViews[i].alpha = alpha;
         if (i != BTN_FIRE) {
             aButtonViews[i].layer.borderColor = bOn ? [UIColor colorWithRed:1.0 green:0.85 blue:0.3 alpha:0.95].CGColor
@@ -6046,13 +6057,24 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     if (bKeep) [[NSUserDefaults standardUserDefaults] setFloat:iosTouch_opacity forKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
 }
 
-// BUTTONS' MOVE & SIZE: the panel and the tray put away, the editor
+// BUTTONS' MOVE & SIZE: the panel and the tray put away, the editor with
+// the buttons only
 - (void)moveSizeTapped
 {
     if (iosTouch_optRow != IOSTOUCH_ROW_OPACITY || !iosTouch_bTrayOpen) return;
     [self setOptRow:IOSTOUCH_ROW_NONE];
     [self setTrayOpen:0];
-    [self startMoving];
+    [self startMovingHud:0];
+}
+
+// HUD's MOVE & SIZE: likewise, the editor with the HUD's pieces only (the
+// pills in SPLIT and STRIP, the dials in CLASSIC)
+- (void)hudMoveTapped
+{
+    if (iosTouch_optRow != IOSTOUCH_ROW_HUD || !iosTouch_bTrayOpen || iosHudGauge_Look() == IOSHUDLOOK_NONE) return;
+    [self setOptRow:IOSTOUCH_ROW_NONE];
+    [self setTrayOpen:0];
+    [self startMovingHud:1];
 }
 
 // ICON: the one in use (iOS's alternate icon; none = the first) ringed gold,
@@ -6117,9 +6139,9 @@ static NSString* iosTouch_IconInUse(void)
 - (void)buttonsBackToNormal
 {
     [self setOpacity:1.0f keep:1];
-    [self resetMoves];
+    [self resetMovesOfHud:0];
     [self setOptRow:IOSTOUCH_ROW_NONE];
-    iosGame_ShowMessageInPlace("Buttons back to normal: 100% opacity, every button and the HUD in its place and size");
+    iosGame_ShowMessageInPlace("Buttons back to normal: 100% opacity, every button in its place and size");
     static UINotificationFeedbackGenerator* pDone = nil;
     if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
     [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
@@ -6173,7 +6195,7 @@ static UIButton* IOSTouch_HudChip(NSString* title, SEL action, id target, NSInte
 // row's name a button (its row back), laid out by -layoutHudPanel
 - (void)makeHudPanel
 {
-    hudBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_HUD_W, 3 * IOSTOUCH_OPACITY_ROW_H + 8.0)];
+    hudBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_HUD_W, IOSTOUCH_HUD_ROWS * IOSTOUCH_OPACITY_ROW_H + 8.0)];
     hudBack.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
     hudBack.layer.cornerRadius = 16.0;
     hudBack.layer.borderWidth = 1.5;
@@ -6216,6 +6238,17 @@ static UIButton* IOSTouch_HudChip(NSString* title, SEL action, id target, NSInte
     [hudOpacitySlider addTarget:self action:@selector(hudOpacityLifted:)
                forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [hudBack addSubview:hudOpacitySlider];
+    // (MOVE & SIZE: as BUTTONS' row, the editor with the HUD's pieces)
+    hudMoveButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    [hudMoveButton setTitle:@"MOVE & SIZE" forState:UIControlStateNormal];
+    hudMoveButton.titleLabel.font = [UIFont boldSystemFontOfSize:13.0];
+    [hudMoveButton setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.9] forState:UIControlStateNormal];
+    hudMoveButton.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.1];
+    hudMoveButton.layer.cornerRadius = (IOSTOUCH_OPACITY_ROW_H - 8) * 0.5;
+    hudMoveButton.layer.borderWidth = 1.0;
+    hudMoveButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+    [hudMoveButton addTarget:self action:@selector(hudMoveTapped) forControlEvents:UIControlEventTouchUpInside];
+    [hudBack addSubview:hudMoveButton];
     [self layoutHudPanel];
 }
 
@@ -6235,12 +6268,18 @@ static CGFloat iosTouch_HudPanelH(void)
     f.size = CGSizeMake(w, iosTouch_HudPanelH());
     hudBack.frame = f;
     int k = 0;
-    for (int r = 0; r < 3; r++) {
+    for (int r = 0; r < IOSTOUCH_HUD_ROWS; r++) {
         const int bShown = iosTouch_HudRowShown(r);
         const CGFloat y = pad + k * row;
-        aHudRowName[r].hidden = !bShown;
-        aHudRowName[r].frame = CGRectMake(12, y, 74, row);
-        if (r == 0) {
+        if (r < 3) {
+            aHudRowName[r].hidden = !bShown;
+            aHudRowName[r].frame = CGRectMake(12, y, 74, row);
+        }
+        if (r == 3) {
+            hudMoveButton.frame = CGRectMake(12, y + 4, w - 24, row - 8);
+            hudMoveButton.hidden = !bShown;
+        }
+        else if (r == 0) {
             const CGFloat cw = floor((w - x0 - 12 - gap * (IOSHUDLOOK_COUNT - 1)) / IOSHUDLOOK_COUNT);
             for (int i = 0; i < IOSHUDLOOK_COUNT; i++) aHudLookChip[i].frame = CGRectMake(x0 + i * (cw + gap), y + 5, cw, 30);
         }
@@ -6251,7 +6290,7 @@ static CGFloat iosTouch_HudPanelH(void)
                 aHudFontChip[i].hidden = !bShown;
             }
         }
-        else {
+        else if (r == 2) {
             hudOpacityValue.frame = CGRectMake(w - 12 - 44, y, 44, row);
             hudOpacitySlider.frame = CGRectMake(x0 - 4, y + 5, w - (x0 - 4) - 12 - 44 - 8, 30);
             hudOpacityValue.hidden = hudOpacitySlider.hidden = !bShown;
@@ -6336,7 +6375,8 @@ static CGFloat iosTouch_HudPanelH(void)
     [pTap impactOccurred];
 }
 
-// HUD held: everything back (CLASSIC, DIGITAL, 100%), the panel closed, a
+// HUD held: everything back (CLASSIC, DIGITAL, 100%, the HUD's pieces in
+// their places and sizes), the panel closed, a
 // word and a success haptic (the lift then doesn't open or close it)
 - (void)hudBackToDefaults
 {
@@ -6344,8 +6384,9 @@ static CGFloat iosTouch_HudPanelH(void)
     iosHudPills_SetFont(IOSHUDPILLS_FONT_DIGITAL);
     [[NSUserDefaults standardUserDefaults] setInteger:IOSHUDPILLS_FONT_DIGITAL forKey:IOSTOUCH_HUDFONT_DEFAULTS_KEY];
     [self setHudLook:IOSHUDLOOK_DEFAULT];
+    [self resetMovesOfHud:1]; // (its pieces in their places and sizes too)
     if (iosTouch_optRow == IOSTOUCH_ROW_HUD) [self setOptRow:IOSTOUCH_ROW_NONE];
-    iosGame_ShowMessageInPlace("HUD back to the defaults: classic, digital, 100% opacity");
+    iosGame_ShowMessageInPlace("HUD back to the defaults: classic, digital, 100% opacity, in its place and size");
     static UINotificationFeedbackGenerator* pDone = nil;
     if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
     [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
@@ -9134,7 +9175,7 @@ static int iosTouch_MoveShows(int b)
         aCircles[i].x = (float)(aNormalCentres[i].x + dx);
         aCircles[i].y = (float)(aNormalCentres[i].y + dy);
         aCircles[i].r = (float)(iosTouch_aBaseRadius[i] * iosTouch_aMoveSize[i]);
-        aShown[i] = iosTouch_bMoving ? iosTouch_MoveShows(i) : !aButtonViews[i].hidden;
+        aShown[i] = (iosTouch_bMoving && !iosTouch_bMoveHud) ? iosTouch_MoveShows(i) : !aButtonViews[i].hidden; // (the HUD's editor: as in play)
         aFree[i] = dx != 0.0 || dy != 0.0 || iosTouch_aMoveSize[i] != 1.0f;
     }
     // (the buttons round FIRE, then the top row from MENU outwards)
@@ -9192,7 +9233,7 @@ static int iosTouch_MoveShows(int b)
         UIView* box = aGaugeBox[k];
         if (!box) continue;
         CGRect r = CGRectZero;
-        const int bShown = iosTouch_bMoving && iosTouch_GaugeRect(k, &r);
+        const int bShown = iosTouch_bMoving && iosTouch_bMoveHud && iosTouch_GaugeRect(k, &r); // (the HUD's editor only)
         box.hidden = !bShown;
         if (!bShown) continue;
         box.frame = r;
@@ -9333,6 +9374,7 @@ static int iosTouch_MoveShows(int b)
 // the button a finger is on, of those that move (shown)
 - (int)movableAt:(CGPoint)p
 {
+    if (iosTouch_bMoving && iosTouch_bMoveHud) return -1; // (the HUD's editor: the buttons stay)
     int best = -1;
     CGFloat bestD = 0.0;
     for (int i = 0; i < BTN_MOVE_COUNT; i++) {
@@ -9433,7 +9475,7 @@ static int iosTouch_MoveShows(int b)
     for (int i = 0; i < BTN_MOVE_COUNT; i++) {
         CAShapeLayer* ring = aMoveRings[i];
         if (!ring) continue;
-        ring.hidden = !iosTouch_bMoving || aButtonViews[i].hidden;
+        ring.hidden = !iosTouch_bMoving || iosTouch_bMoveHud || aButtonViews[i].hidden;
         const int bPicked = i == iosTouch_movePicked;
         ring.strokeColor = bPicked ? IOSTouch_Gold(1.0).CGColor : [UIColor colorWithRed:0.47 green:0.78 blue:1.0 alpha:0.9].CGColor;
         ring.lineWidth = bPicked ? 3.5 : 1.5;
@@ -9551,8 +9593,10 @@ static int iosTouch_MoveShows(int b)
     iosTouch_RecomputeKeys();
 }
 
-// MOVE BUTTONS: the game held, every button in play shown and ringed, the bar out
-- (void)startMoving
+// MOVE BUTTONS: the game held, every button in play shown and ringed, the
+// bar out; bHud (from HUD's panel): the HUD's pieces outlined instead, the
+// buttons dimmed and left as they are
+- (void)startMovingHud:(int)bHud
 {
     if (iosTouch_bMoving || iosTouch_bAutoplay || iosTouch_bWheelOpen || iosTouch_bFreezing || iosTouch_bCinema
         || iosTouch_selfieStage != IOSTOUCH_SELFIE_NONE || iosTouch_bPadMasked)
@@ -9561,10 +9605,12 @@ static int iosTouch_MoveShows(int b)
     [self closeCheatMenu];
     [self letGoOfTouches];
     iosTouch_bMoving = 1;
+    iosTouch_bMoveHud = bHud != 0;
     iosGame_SetHoldReason(IOSGAME_HOLD_MOVE, 1);
     [self loadMoves];
     iosTouch_movePicked = -1;
-    for (int i = 0; i < BTN_MOVE_COUNT; i++) aButtonViews[i].hidden = !iosTouch_MoveShows(i);
+    if (!iosTouch_bMoveHud)
+        for (int i = 0; i < BTN_MOVE_COUNT; i++) aButtonViews[i].hidden = !iosTouch_MoveShows(i);
     moveBar.hidden = NO;
     [self bringSubviewToFront:moveBar];
     for (int i = 0; i < BTN_MOVE_COUNT; i++) [self bringSubviewToFront:aButtonViews[i]];
@@ -9585,6 +9631,7 @@ static int iosTouch_MoveShows(int b)
     [self moveResetCancel];
     [self saveMoves];
     iosTouch_bMoving = 0;
+    iosTouch_bMoveHud = 0;
     iosTouch_movePicked = -1;
     iosTouch_gaugePicked = -1;
     for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
@@ -9657,7 +9704,7 @@ static int iosTouch_MoveShows(int b)
     const BOOL bFired = bMoveResetFired;
     [self moveResetCancel];
     if (!bFired) {
-        [self showMoveToast:@"Hold RESET to put every button and the HUD back"];
+        [self showMoveToast:iosTouch_bMoveHud ? @"Hold RESET to put the HUD back" : @"Hold RESET to put every button back"];
         [runTick selectionChanged];
     }
 }
@@ -9667,28 +9714,34 @@ static int iosTouch_MoveShows(int b)
     bMoveResetFired = YES;
     moveResetRing.hidden = YES;
     if (!iosTouch_bMoving) return;
-    [self resetMoves];
-    [self showMoveToast:@"Buttons and HUD back where they started, at their normal size"];
+    [self resetMovesOfHud:iosTouch_bMoveHud];
+    [self showMoveToast:iosTouch_bMoveHud ? @"HUD back where it started, at its normal size"
+                                          : @"Buttons back where they started, at their normal size"];
     static UINotificationFeedbackGenerator* pDone = nil;
     if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
     [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
 }
 
-// every button back where the layout puts it, at its normal size (on this
-// screen size), kept: RESET, and the tray's BUTTONS held
-- (void)resetMoves
+// every button (bHud: every piece of the HUD, the dials and the pills) back
+// where the layout puts it, at its normal size (on this screen size), kept:
+// RESET, and the tray's BUTTONS or HUD held
+- (void)resetMovesOfHud:(int)bHud
 {
     [self loadMoves];
-    memset(iosTouch_aMoveX, 0, sizeof(iosTouch_aMoveX));
-    memset(iosTouch_aMoveY, 0, sizeof(iosTouch_aMoveY));
-    for (int i = 0; i < BTN_MOVE_COUNT; i++) iosTouch_aMoveSize[i] = 1.0f;
-    iosTouch_movePicked = -1;
-    // (the HUD's gauges too)
-    iosTouch_gaugePicked = -1;
-    for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) {
-        iosTouch_aGaugeDx[k] = iosTouch_aGaugeDy[k] = 0.0f;
-        iosTouch_aGaugeSize[k] = 1.0f;
-        iosHudGauge_Set(k, 0.0f, 1.0f);
+    if (!bHud) {
+        memset(iosTouch_aMoveX, 0, sizeof(iosTouch_aMoveX));
+        memset(iosTouch_aMoveY, 0, sizeof(iosTouch_aMoveY));
+        for (int i = 0; i < BTN_MOVE_COUNT; i++) iosTouch_aMoveSize[i] = 1.0f;
+        iosTouch_movePicked = -1;
+    }
+    else {
+        iosTouch_gaugePicked = -1;
+        for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) {
+            iosTouch_aGaugeDx[k] = iosTouch_aGaugeDy[k] = 0.0f;
+            iosTouch_aGaugeSize[k] = 1.0f;
+            iosHudGauge_Set(k, 0.0f, 1.0f);
+        }
+        [self placePills];
     }
     [self refreshMoveRings];
     [self showMoveSize];
@@ -9700,7 +9753,21 @@ static int iosTouch_MoveShows(int b)
     [self relayoutAnimated];
 }
 
-// ALL: none picked, SIZE sizes every button
+// the HUD's editor's ALL: the size the pieces shown share, 0 if they differ
+// (1 with none shown)
+static float iosTouch_HudCommonSize(void)
+{
+    float k = -1.0f;
+    for (int g = 0; g < IOSHUDGAUGE_COUNT; g++) {
+        CGRect r;
+        if (!iosTouch_GaugeRect(g, &r)) continue;
+        if (k < 0.0f) k = iosTouch_aGaugeSize[g];
+        else if (k != iosTouch_aGaugeSize[g]) return 0.0f;
+    }
+    return k < 0.0f ? 1.0f : k;
+}
+
+// ALL: none picked, SIZE sizes every button (the HUD's editor: every piece shown)
 - (void)moveAllTapped
 {
     [self pickForSize:-1];
@@ -9724,7 +9791,7 @@ static int iosTouch_MoveShows(int b)
         moveSizeLabel.text = [NSString stringWithFormat:@"%s\n%d%%", iosTouch_aMoveTitles[b], (int)lroundf(k * 100.0f)];
     }
     else {
-        const float k = IOSTouchLayout_CommonSize(iosTouch_aMoveSize, NULL, BTN_MOVE_COUNT);
+        const float k = iosTouch_bMoveHud ? iosTouch_HudCommonSize() : IOSTouchLayout_CommonSize(iosTouch_aMoveSize, NULL, BTN_MOVE_COUNT);
         if (k > 0.0f) moveSizeSlider.value = k;
         moveSizeLabel.text = k > 0.0f ? [NSString stringWithFormat:@"ALL\n%d%%", (int)lroundf(k * 100.0f)] : @"ALL\nMIXED";
     }
@@ -9748,17 +9815,21 @@ static int iosTouch_MoveShows(int b)
         [runTick selectionChanged];
         return;
     }
+    if (iosTouch_bMoveHud) {
+        // (the HUD's editor's ALL: every piece the look shows, each kept on screen)
+        if (k == iosTouch_HudCommonSize()) return;
+        for (int g = 0; g < IOSHUDGAUGE_COUNT; g++) {
+            CGRect r;
+            if (iosTouch_GaugeRect(g, &r)) [self setGauge:g dy:iosTouch_aGaugeDy[g] size:k];
+        }
+        [self showMoveSize];
+        [runTick selectionChanged];
+        return;
+    }
     const int b = iosTouch_movePicked;
     const float was = b >= 0 ? iosTouch_aMoveSize[b] : IOSTouchLayout_CommonSize(iosTouch_aMoveSize, NULL, BTN_MOVE_COUNT);
     if (k == was) return;
     IOSTouchLayout_SetSize(iosTouch_aMoveSize, NULL, BTN_MOVE_COUNT, b, k);
-    if (b < 0) {
-        // (ALL: the HUD's pills too, not the round dials)
-        for (int g = IOSHUDGAUGE_PILL_LEFT; g < IOSHUDGAUGE_COUNT; g++) {
-            iosTouch_aGaugeSize[g] = k;
-            iosHudGauge_Set(g, iosTouch_aGaugeDy[g], k);
-        }
-    }
     [self showMoveSize];
     [runTick selectionChanged];
     [CATransaction begin];

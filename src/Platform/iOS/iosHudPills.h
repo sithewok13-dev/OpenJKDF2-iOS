@@ -29,7 +29,7 @@ int		iosHudPills_Font( void );
 float	iosHudPills_NumberWidth( int font );
 
 // A pill (IOSHUDGAUGE_PILL_*) at this rectangle (the overlay's points, the
-// pill's own outline: what is around it, its glow, is drawn past it), shown
+// pill's own outline: what is around it, its shadow, is drawn past it), shown
 // or not
 void	iosHudPills_Place( int piece, float x0, float y0, float x1, float y1, int bShown );
 

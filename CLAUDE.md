@@ -50,7 +50,10 @@ everything on a phone.
     `jkDev.c`, `iosGame_*CheatSwitch*`). No invincibility row: sithewok's.
     JUMP, ACT and DUCK are plain (the old JUMP/ACT fly and noclip holds and
     the red labels are gone on iOS; Android's touchUi.c keeps its holds).
-  - MOVE BUTTONS (MOVE & SIZE in the tray's BUTTONS panel): the DOOM 3 port's, the shared
+  - MOVE BUTTONS (MOVE & SIZE in the tray's BUTTONS panel: the buttons only;
+    MOVE & SIZE in HUD's panel: the HUD's pieces only, the buttons dimmed to
+    0.2 and not picked, its ALL and RESET the HUD's; `iosTouch_bMoveHud`,
+    `startMovingHud:`, `resetMovesOfHud:`): the DOOM 3 port's, the shared
     standard and C core in jk-files `docs/move-buttons/`
     (`src/Platform/iOS/IOSTouchLayout.c/.h`, unchanged; test
     `src/Platform/iOS/tests/IOSTouchLayoutTest.c` with JK's names). The game
@@ -64,21 +67,21 @@ everything on a phone.
     the view scaled, drawn at its normal radius inside, `.radius` the drawn
     size (touches, clearances); words whole on a line (`fitLabel:`, not the
     pictures). `applyMoves` runs after the layout, before the FPS label, the
-    top text and the stand-in places. The HUD's two corner gauges are in it
-    too (outlines HEALTH, AMMO): only up and down, each against its own screen
-    edge (the art's straps end in a straight cut), never lower than normal
-    (the home bar), top on screen; SIZE 70-150% (ALL is the buttons only),
-    double tap, RESET. Kept beside the buttons (`iosTouchGaugeOffsets_<w>x<h>`,
+    top text and the stand-in places. The HUD's two corner gauges are in the
+    HUD's editor (outlines HEALTH, AMMO): only up and down, each against its
+    own screen edge (the art's straps end in a straight cut), never lower
+    than normal (the home bar), top on screen; SIZE 70-150%, ALL (every piece
+    the look shows), double tap, RESET. Kept beside the buttons (`iosTouchGaugeOffsets_<w>x<h>`,
     "LGAUGE:0,dy,size"). Plain C `src/Platform/iOS/iosHudGauges.c` (test
     `tests/IOSHudGaugesTest.c`) holds the moves, sizes and the HUD strength
     and places them (`iosHudGauge_Place`) for both the editor and `jkHud.c`
     (`jkHud_IosPlaceGauges`: the HUD scale times the size while a gauge's
     parts are drawn, `jkHud_IosUseGauge`; the getters keep the normal place,
     so FIRE is laid out by it). AUTOPLAY and pad play draw them moved too.
-    The HUD's pills (below) are pieces too (outlines HEALTH, AMMO; STRIP's
-    HUD): up and down only, the left and right against their sides, STRIP's
-    centred, never lower than normal; 70-150%, double tap, RESET; ALL sizes
-    the buttons and the pills, not the dials; kept with the gauges
+    The HUD's pills (below) are its pieces in SPLIT and STRIP (outlines
+    HEALTH, AMMO; STRIP's HUD): up and down only, the left and right against
+    their sides, STRIP's centred, never lower than normal; 70-150%, ALL,
+    double tap, RESET; kept with the gauges
     ("LPILL", "RPILL", "CPILL"); FIRE's cluster laid out again when one is
     let go or sized.
   - HUD (tray, beside BUTTONS; label the look, "HUD\nCLASSIC"; lit while its
@@ -88,9 +91,12 @@ everything on a phone.
     STRIP / CLASSIC / NONE (default CLASSIC, `iosTouchHud` 0-3); FONT
     DIGITAL / MODERN (SPLIT and STRIP only, `iosTouchHudFont` 0/1); HUD,
     the HUD's opacity slider (`iosTouchHudOpacity`, moved here from
-    BUTTONS; not for NONE). A chip applies at once (a light haptic); a row's
-    name = its default (toast, haptic); HUD held 0.45 s (ring) = all back
-    (classic, digital, 100%), a toast, a success haptic, the panel closed.
+    BUTTONS; not for NONE); MOVE & SIZE (not for NONE; styled as BUTTONS'):
+    the panel and tray closed, MOVE BUTTONS' editor with the HUD's pieces
+    only (the owner's ask: HUD things in HUD's panel). A chip applies at once
+    (a light haptic); a row's name = its default (toast, haptic); HUD held
+    0.45 s (ring) = all back (classic, digital, 100%, the HUD's pieces in
+    their places and sizes), a toast, a success haptic, the panel closed.
     Opening it closes BUTTONS' panel and back. CLASSIC is the game's dials.
     SPLIT: two pills bottom left and right (the approved mockups, "5"),
     40 pt high on a 393 pt screen (0.8-1.25x with the height), 16.3 pt over
@@ -101,9 +107,11 @@ everything on a phone.
     orange-gold Force bar (pale gold while surging; rank x 50, as FORCE's
     ring) and a battery glyph with 6 green marks (battery / 200). STRIP:
     all of it in one pill in the middle. DIGITAL is upright seven-segment
-    digits with the unlit segments faint and a glow; MODERN the system's bold
-    figures (SF, monospaced digits). Health under 25 pulses a red
-    glow twice a second; ammo under 25% of its maximum (or 0) glows red.
+    digits with the unlit segments very faint (11/255, a third of the
+    mockup's); MODERN the system's bold figures (SF, monospaced digits). No
+    glow anywhere (the owner's call: cleaner). Health under 25 pulses, number
+    and cross, between its red and a light red (255,170,150) twice a second;
+    ammo under 25% of its maximum (or 0) turns a light red (255,140,120).
     In SPLIT, STRIP and NONE `jkHud_DrawGPU` leaves out the dials only
     (`iosHudGauge_Shows`); the rest of the HUD stays. The pills are UIKit
     views of the overlay (`src/Platform/iOS/iosHudPills.m`, Core Graphics,
@@ -210,11 +218,11 @@ everything on a phone.
     tray (lit while out; a touch off it closes it) with two rows: OPACITY, a
     slider 20% to 100% in 5% steps, live, saved on lift (`iosTouchOpacity`,
     default 100%), its value at the right; MOVE & SIZE, which closes the
-    panel and the tray and opens MOVE BUTTONS' editor (Jedi Knight: the HUD's
+    panel and the tray and opens MOVE BUTTONS' editor, the buttons only (Jedi Knight: the HUD's
     opacity is in the tray's HUD panel, drawn by the game at that strength:
     `std3D_IosSetUIAlpha`, the UI's vertex colour premultiplied, and the
-    pills likewise). Hold 0.45 s (ring) = OPACITY 100% and every button,
-    gauge and pill in its normal place and size (RESET's, this screen size), a
+    pills likewise; its places in HUD's MOVE & SIZE). Hold 0.45 s (ring) =
+    OPACITY 100% and every button in its normal place and size (RESET's, this screen size), a
     toast and a success haptic, the panel closed. Every control in play follows
     OPACITY; the tray, its rows and the wheels stay at full.
   - ICON (the BUTTONS panel's third row, only when the app has two or more
