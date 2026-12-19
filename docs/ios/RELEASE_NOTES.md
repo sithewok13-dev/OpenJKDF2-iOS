@@ -370,11 +370,12 @@ Once you've picked a power, use it with **FORCE**.
 
 **NEXT WPN** and **LAST WPN** open it when you slide or hold them (added in v0.2). In Jedi Knight, every weapon always has the same slot, whether you've found it yet or not, in the order of the PC number keys, clockwise from the bottom left: Fists, Bryar Pistol, Stormtrooper Rifle, Thermal Detonator, Bowcaster, Repeater, Rail Detonator, Sequencer Charge, Concussion Rifle, Lightsaber. The gap at the bottom means *cancel*.
 
+- **Pictures of the weapons:** each slice shows its weapon, drawn when you first play from the game's own 3D models in your game files (nothing from the game comes with the app). The wheel is dark glass; the weapon you point at (or, until you point, the one in your hand) lights up in its colour, and the middle shows it big, with its name and ammo. If a weapon's model can't be read, its slice shows its name instead, as before.
 - **Colours show the kind of ammo:** gold for the fists and the lightsaber (no ammo), blue for energy cells, green for power cells, red for explosives.
-- **Ammo counts:** under each weapon you have, its ammo shows, the same number the HUD shows with that weapon in hand. Weapons that share ammo show the same number. The fists and the lightsaber show no count.
-- **Grey, with no count** = you haven't found it yet.
-- **Dark in its own colour, with its count (usually 0)** = you have it but can't fire it, so it can't be selected. The bowcaster needs at least 2 power cells and the concussion rifle at least 8, as in the game. Thermal detonators and sequencer charges are their own ammo, so with none left they show as not found.
-- The weapon in your hand has a **white edge**.
+- **Ammo counts:** in each weapon's slice, near the middle, in green: the same number the HUD shows with that weapon in hand. Weapons that share ammo show the same number. The fists and the lightsaber show no count.
+- **Faint, with no count** = you haven't found it yet.
+- **Half faded, with its count (usually 0)** = you have it but can't fire it, so it can't be selected. The bowcaster needs at least 2 power cells and the concussion rifle at least 8, as in the game. Thermal detonators and sequencer charges are their own ammo, so with none left they show as not found.
+- The weapon in your hand has a **white edge** while you point at another.
 - If you pick a weapon while the game is still in the middle of switching, it switches as soon as the game is ready. That includes the weapon you're putting away: pick it to switch straight back.
 
 #### The lightsaber: SABER

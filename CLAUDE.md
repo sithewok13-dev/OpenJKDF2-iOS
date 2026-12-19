@@ -115,6 +115,20 @@ everything on a phone.
     right pill in SPLIT (the left one mirrored when swapped); in STRIP only
     if they would come over it (`iosTouch_PillLift`). Places and sizes:
     `iosHudPill_Homes` / `iosHudPill_Layout` in `iosHudGauges.c` (tested).
+  - The weapon wheel (NEXT WPN, LAST WPN) shows pictures of the weapons, drawn
+    at run time from the player's own 3D pickup models (the owner's approved
+    previews' recipe: `src/Enhanced/iosWeaponPics.c`, plain C: a .3do/.mat
+    parser, a flat-shaded software renderer with the palette, colours lifted,
+    a light rim and soft shadow, the saber's hilt upright with a green or
+    purple blade; where each fits in its slice, `iosWeaponPics_Fit`; test
+    `src/Platform/iOS/tests/IOSWeaponPicsTest.c`, its PNGs never in the repo).
+    Read through the game's files at the first frame of play, drawn and
+    fitted off the main thread (`prepareWeaponPics` in `iosTouch.m`), then
+    the wheel's glass look (`layoutWheelPictures`, `layoutWheelCentre`):
+    frosted dark disc, slices edged in their group colour, the one pointed at
+    (else in hand) filled, ammo in HUD green, the middle the weapon big with
+    its name and ammo. A weapon with no picture keeps its name; the Force and
+    saber wheels are unchanged.
 - **Mysteries of the Sith** is a separate app, **OpenMoTS**
   (`packaging/ios/make_mots_app.sh`), with its own bundle id and Files folder.
 - **AUTOPLAY** (both apps), a self-playing show for screen recordings: MENU's

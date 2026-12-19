@@ -35,6 +35,7 @@
 #include "Enhanced/iosAutoplay.h"
 #include "Enhanced/iosSceneSkip.h"
 #include "Enhanced/iosItemIcons.h"
+#include "Enhanced/iosWeaponPics.h"
 #include "Platform/iOS/IOSTouchLayout.h"
 #include "Platform/iOS/iosHudGauges.h"
 #include "Platform/iOS/iosHudPills.h"
@@ -102,6 +103,7 @@ extern unsigned int jkHud_IosDialFrames(void);
 #define IOSTOUCH_WHEEL_R1_MAX 168.0
 #define IOSTOUCH_WHEEL_R0_FRAC 0.37
 #define IOSTOUCH_WHEEL_POP 10.0
+#define IOSTOUCH_PICWHEEL_UNITS 524.0 // the weapon wheel's glass look: its previews' ring, in their pixels (sizes are scaled from it)
 // FORCE WHEEL, NEXT WPN and LAST WPN each take three gestures. A quick tap
 // (lifted sooner than IOSTOUCH_WHEEL_HOLD by the touch's own clock, never
 // IOSTOUCH_WHEEL_OPEN_SLIDE from where it went down) presses the button's key:
@@ -1977,6 +1979,21 @@ typedef struct {
     int bWheelTitleSet;                    // (0: lay it out again)
     UILabel* wheelHint;                    // under it: what lifting does, or what to do
     UILabel* wheelCancelLabel;             // in the gap at the bottom
+    // The weapon wheel's pictures (iosWeaponPics: drawn from the player's own
+    // models) and its glass look: each slice's picture, the one in the middle,
+    // the middle's ammo count, the frosted disc, its rim and the middle's disc
+    CALayer* aSlicePic[IOSTOUCH_WHEEL_MAX];
+    CGImageRef aWeaponPic[IOSTOUCH_WHEEL_MAX]; // (by the weapon map's slice)
+    iosWeaponPicFit aPicFit[IOSTOUCH_WHEEL_MAX];
+    int aPicFitOk[IOSTOUCH_WHEEL_MAX];
+    CGFloat picFitR1;                      // the ring the fits are for (0: none yet)
+    int weaponPics;                        // 0 not yet, 2 being made, 1 made, -1 not to be had
+    int bPicWheel;                         // the open wheel shows them
+    CALayer* wheelCentrePic;
+    UILabel* wheelAmmo;
+    UIVisualEffectView* wheelFrost;
+    CAShapeLayer* wheelRim;
+    CAShapeLayer* wheelInnerDisc;
     int wheelLastHot;                      // the slice pointed at last (for the haptic tick)
     int bWheelLayingOut;                   // laying out: no animating into place
     UISelectionFeedbackGenerator* wheelTick;
@@ -3053,6 +3070,7 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
         wheelNeedle.lineCap = kCALineCapRound;
         wheelNeedle.fillColor = [UIColor clearColor].CGColor;
         wheelNeedle.hidden = YES;
+        wheelNeedle.zPosition = 1.6; // (over the weapon wheel's middle disc)
         [wheelView.layer addSublayer:wheelNeedle];
         for (int i = 0; i < IOSTOUCH_WHEEL_MAX; i++) {
             for (int k = 0; k < 2; k++) {
@@ -3121,6 +3139,44 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
         wheelCancelLabel.text = @"cancel";
         wheelCancelLabel.layer.zPosition = 2.0;
         [wheelView addSubview:wheelCancelLabel];
+        // The weapon wheel's glass look (shown while it has its pictures:
+        // layoutWheel): what is under the disc frosted, a light rim round it,
+        // the middle's own darker disc; each slice's picture, the middle's
+        // picture and ammo count over the slices
+        wheelFrost = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]];
+        wheelFrost.frame = wheelView.bounds;
+        wheelFrost.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        wheelFrost.userInteractionEnabled = NO;
+        wheelFrost.layer.zPosition = -1.0;
+        wheelFrost.layer.mask = [CAShapeLayer layer];
+        wheelFrost.hidden = YES;
+        [wheelView addSubview:wheelFrost];
+        wheelRim = [CAShapeLayer layer];
+        wheelRim.fillColor = [UIColor clearColor].CGColor;
+        wheelRim.hidden = YES;
+        [wheelView.layer addSublayer:wheelRim];
+        wheelInnerDisc = [CAShapeLayer layer];
+        wheelInnerDisc.zPosition = 1.5;
+        wheelInnerDisc.hidden = YES;
+        [wheelView.layer addSublayer:wheelInnerDisc];
+        for (int i = 0; i < IOSTOUCH_WHEEL_MAX; i++) {
+            CALayer* pl = [CALayer layer];
+            pl.zPosition = 2.0;
+            pl.contentsGravity = kCAGravityResize;
+            pl.hidden = YES;
+            aSlicePic[i] = pl;
+            [wheelView.layer addSublayer:pl];
+        }
+        wheelCentrePic = [CALayer layer];
+        wheelCentrePic.zPosition = 2.0;
+        wheelCentrePic.contentsGravity = kCAGravityResize;
+        wheelCentrePic.hidden = YES;
+        [wheelView.layer addSublayer:wheelCentrePic];
+        wheelAmmo = [[UILabel alloc] initWithFrame:CGRectZero];
+        wheelAmmo.textAlignment = NSTextAlignmentCenter;
+        wheelAmmo.layer.zPosition = 2.0;
+        wheelAmmo.hidden = YES;
+        [wheelView addSubview:wheelAmmo];
         // The saber wheel's parts beside the ring (laid out as it opens: layoutSaberChips)
         for (int i = 0; i < IOSTOUCH_NUM_CHIPS; i++) {
             const int bCard = i == IOSTOUCH_CHIP_CARD_R || i == IOSTOUCH_CHIP_CARD_L || i == IOSTOUCH_CHIP_PLUS;
@@ -5263,6 +5319,118 @@ typedef struct {
 - (void)retryItemPics
 {
     if (itemPics == -1) itemPics = 0;
+    if (weaponPics == -1) weaponPics = 0; // (the weapon wheel's likewise)
+}
+
+// A w x h premultiplied RGBA picture as an image
+static CGImageRef IOSTouch_ImageFromRGBAWH(const unsigned char* px, int w, int h)
+{
+    if (!px || w <= 0 || h <= 0) return NULL;
+    const size_t len = (size_t)w * (size_t)h * 4;
+    void* copy = malloc(len);
+    if (!copy) return NULL;
+    memcpy(copy, px, len);
+    CGDataProviderRef dp = CGDataProviderCreateWithData(NULL, copy, len, IOSTouch_FreePixels);
+    if (!dp) {
+        free(copy);
+        return NULL;
+    }
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    CGImageRef img = cs ? CGImageCreate(w, h, 8, 32, (size_t)w * 4, cs, (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrderDefault,
+                                        dp, NULL, false, kCGRenderingIntentDefault)
+                        : NULL;
+    if (cs) CGColorSpaceRelease(cs);
+    CGDataProviderRelease(dp);
+    return img;
+}
+
+// The open wheel's ring as layoutWheel lays it out, for this view's size
+- (CGFloat)wheelRingR1:(CGFloat*)pR0
+{
+    CGRect b = self.bounds;
+    UIEdgeInsets in = self.safeAreaInsets;
+    CGFloat R1;
+    iosTouch_WheelPlace(MAX(in.left, 8.0), b.size.width - MAX(in.right, 8.0), MAX(in.top, 8.0), b.size.height - MAX(in.bottom, 8.0), &R1);
+    if (pR0) *pR0 = round(R1 * IOSTOUCH_WHEEL_R0_FRAC);
+    return R1;
+}
+
+// Where each weapon's picture goes in its slice of a ring (R0, R1): kept
+// until the ring changes. Made where the pictures are, then here again only
+// if the screen's size has changed.
+static void iosTouch_FitWeaponPics(iosWeaponPicFit* aFit, int* aOk, CGFloat R0, CGFloat R1)
+{
+    const iosTouchWheelMap* m = iosGame_IsMots() ? &iosTouch_motsWeaponWheel : &iosTouch_jkWeaponWheel;
+    for (int i = 0; i < IOSTOUCH_WHEEL_MAX; i++) {
+        aOk[i] = i < m->numSlices && iosWeaponPics_Fit(m->aSlices[i].bin, m->aSlices[i].deg, m->sliceDeg, (float)R0, (float)R1, &aFit[i]);
+    }
+}
+
+// The weapon wheel's pictures made: the models read here, through the game's
+// file system (its thread's), the pictures drawn and fitted off the main
+// thread (some hundreds of milliseconds), then put up here. The wheel keeps
+// its names meanwhile, and for good if no model could be read (tried again as
+// the overlay next shows)
+typedef struct {
+    iosWeaponPicsFiles* files;
+    int px, n;
+    CGFloat R0, R1;
+    iosWeaponPicFit aFit[IOSTOUCH_WHEEL_MAX];
+    int aOk[IOSTOUCH_WHEEL_MAX];
+} iosTouchWeaponPicJob;
+
+- (void)prepareWeaponPics
+{
+    CGFloat scale = [UIScreen mainScreen].scale;
+    if (scale < 1.0) scale = 2.0;
+    weaponPics = -1;
+    iosTouchWeaponPicJob* job = (iosTouchWeaponPicJob*)calloc(1, sizeof(iosTouchWeaponPicJob));
+    if (!job) return;
+    // (the biggest a picture shows, about 120 pt, in the screen's own pixels)
+    job->px = MAX(120, MIN(420, (int)ceil(120.0 * scale)));
+    job->R1 = [self wheelRingR1:&job->R0];
+    job->files = iosWeaponPics_ReadFiles(iosGame_IsMots());
+    if (!job->files) {
+        free(job);
+        return;
+    }
+    weaponPics = 2;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        job->n = iosWeaponPics_Make(job->files, job->px);
+        iosWeaponPics_FreeFiles(job->files);
+        job->files = NULL;
+        if (job->n) iosTouch_FitWeaponPics(job->aFit, job->aOk, job->R0, job->R1);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self weaponPicsMade:job];
+            free(job);
+        });
+    });
+}
+
+- (void)weaponPicsMade:(iosTouchWeaponPicJob*)job
+{
+    if (weaponPics != 2) return;
+    weaponPics = -1;
+    if (!job->n) return;
+    const iosTouchWheelMap* m = iosGame_IsMots() ? &iosTouch_motsWeaponWheel : &iosTouch_jkWeaponWheel;
+    int nMade = 0;
+    for (int i = 0; i < IOSTOUCH_WHEEL_MAX; i++) {
+        if (aWeaponPic[i]) CGImageRelease(aWeaponPic[i]);
+        aWeaponPic[i] = NULL;
+        if (i >= m->numSlices) continue;
+        int w = 0, h = 0;
+        const unsigned char* px = iosWeaponPics_Pic(m->aSlices[i].bin, &w, &h);
+        aWeaponPic[i] = IOSTouch_ImageFromRGBAWH(px, w, h);
+        nMade += aWeaponPic[i] != NULL;
+    }
+    iosWeaponPics_FreePixels(); // (copied into the images)
+    if (!nMade) return;
+    memcpy(aPicFit, job->aFit, sizeof(aPicFit));
+    memcpy(aPicFitOk, job->aOk, sizeof(aPicFitOk));
+    picFitR1 = job->R1;
+    weaponPics = 1;
+    // (the weapon wheel open now: laid out again with them)
+    if (iosTouch_bWheelOpen && iosTouch_wheelKind == IOSTOUCH_WHEEL_WEAPONS) [self layoutWheel];
 }
 
 // A colour from 0xRRGGBB
@@ -6511,6 +6679,7 @@ static int iosTouch_WheelSliceHasRow(int i)
         }
     }
     [CATransaction commit];
+    [self layoutWheelPictures];
 
     // Group names beside the ring: at about their angle, pushed out until
     // clear of it, then turned a little either way until clear of the screen
@@ -6557,10 +6726,137 @@ static int iosTouch_WheelSliceHasRow(int i)
     wheelHint.bounds = CGRectMake(0, 0, 2.0 * R0, 14.0);
     wheelHint.center = CGPointMake(c.x, c.y + 13.0);
     wheelCancelLabel.center = CGPointMake(c.x, c.y + R1 - 22.0);
+    if (bPicWheel) {
+        // (the glass look's: a little bigger and lighter, higher in the gap)
+        const CGFloat u = R1 / IOSTOUCH_PICWHEEL_UNITS;
+        wheelCancelLabel.font = [UIFont systemFontOfSize:MAX(9.0, round(30.0 * u * 2.0) / 2.0) weight:UIFontWeightSemibold];
+        wheelCancelLabel.textColor = [UIColor colorWithRed:220.0 / 255.0 green:222.0 / 255.0 blue:228.0 / 255.0 alpha:0.86];
+        wheelCancelLabel.center = CGPointMake(c.x, c.y + R1 - 88.0 * u);
+    }
+    else {
+        wheelCancelLabel.font = [UIFont systemFontOfSize:9 weight:UIFontWeightSemibold];
+        wheelCancelLabel.textColor = [UIColor colorWithWhite:0.59 alpha:1.0];
+    }
     [self layoutSaberChips];
     bWheelLayingOut = 1;
     [self refreshWheelLooks];
     bWheelLayingOut = 0;
+}
+
+// The weapon wheel with its pictures (iosWeaponPics, once made: the glass
+// look, the owner's approved previews): a frosted dark disc with a light rim,
+// each slice's picture where it fits best (iosWeaponPics_Fit) instead of its
+// name, its ammo count in the HUD's green near the inner edge, the middle's
+// own darker disc. Any other wheel, or a weapon with no picture: as before.
+- (void)layoutWheelPictures
+{
+    const iosTouchWheelMap* m = iosTouch_pWheelMap;
+    const CGPoint c = iosTouch_wheelCentre;
+    const CGFloat R0 = iosTouch_wheelR0, R1 = iosTouch_wheelR1;
+    bPicWheel = m && iosTouch_wheelKind == IOSTOUCH_WHEEL_WEAPONS && weaponPics == 1 && iosWeaponPics_Game() == (iosGame_IsMots() ? 1 : 0);
+    if (bPicWheel && fabs(picFitR1 - R1) > 0.01) {
+        // (the screen's size has changed since they were fitted)
+        iosTouch_FitWeaponPics(aPicFit, aPicFitOk, R0, R1);
+        picFitR1 = R1;
+    }
+    const CGFloat u = R1 / IOSTOUCH_PICWHEEL_UNITS;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    wheelFrost.hidden = !bPicWheel;
+    wheelRim.hidden = !bPicWheel;
+    wheelInnerDisc.hidden = !bPicWheel;
+    wheelCentrePic.hidden = YES;
+    wheelAmmo.hidden = YES;
+    wheelDisc.fillColor = bPicWheel ? [UIColor colorWithRed:8.0 / 255.0 green:10.0 / 255.0 blue:14.0 / 255.0 alpha:0.72].CGColor
+                                    : [UIColor colorWithWhite:0.0 alpha:0.85].CGColor;
+    for (int i = 0; i < IOSTOUCH_WHEEL_MAX; i++) {
+        aSlicePic[i].hidden = YES;
+        aSliceLayers[i].shadowOpacity = 0.0;
+    }
+    if (!bPicWheel) {
+        [CATransaction commit];
+        return;
+    }
+    const CGFloat RG = R1 + 14.0; // (the disc's edge: room for a slice to pop out)
+    ((CAShapeLayer*)wheelFrost.layer.mask).path = [UIBezierPath bezierPathWithArcCenter:c radius:RG startAngle:0.0 endAngle:2.0 * M_PI clockwise:YES].CGPath;
+    UIBezierPath* rim = [UIBezierPath bezierPathWithArcCenter:c radius:RG - 0.5 startAngle:0.0 endAngle:2.0 * M_PI clockwise:YES];
+    wheelRim.path = rim.CGPath;
+    wheelRim.strokeColor = [UIColor colorWithRed:225.0 / 255.0 green:232.0 / 255.0 blue:245.0 / 255.0 alpha:0.37].CGColor;
+    wheelRim.lineWidth = 1.0;
+    const CGFloat RC = R0 - 10.0 * u;
+    wheelInnerDisc.path = [UIBezierPath bezierPathWithArcCenter:c radius:RC startAngle:0.0 endAngle:2.0 * M_PI clockwise:YES].CGPath;
+    wheelInnerDisc.fillColor = [UIColor colorWithRed:6.0 / 255.0 green:7.0 / 255.0 blue:10.0 / 255.0 alpha:0.6].CGColor;
+    wheelInnerDisc.strokeColor = [UIColor colorWithRed:225.0 / 255.0 green:232.0 / 255.0 blue:245.0 / 255.0 alpha:0.27].CGColor;
+    wheelInnerDisc.lineWidth = 0.75;
+    UIColor* green = [UIColor colorWithRed:120.0 / 255.0 green:1.0 blue:150.0 / 255.0 alpha:1.0];
+    for (int i = 0; i < m->numSlices; i++) {
+        if (!aWeaponPic[i] || !aPicFitOk[i]) continue; // (no picture: its name, as before)
+        const iosWeaponPicFit* f = &aPicFit[i];
+        CALayer* pl = aSlicePic[i];
+        pl.contents = (__bridge id)aWeaponPic[i];
+        pl.transform = CATransform3DIdentity;
+        pl.bounds = CGRectMake(0, 0, CGImageGetWidth(aWeaponPic[i]) * f->scale, CGImageGetHeight(aWeaponPic[i]) * f->scale);
+        pl.position = CGPointMake(c.x + f->x, c.y + f->y);
+        pl.transform = CATransform3DMakeRotation(-f->rotDeg * M_PI / 180.0, 0.0, 0.0, 1.0); // (anticlockwise on screen)
+        pl.hidden = NO;
+        aSliceLabels[i].hidden = YES;
+        // its ammo count, as the HUD shows it (at most three digits)
+        UILabel* r = aSliceRows[i];
+        const int bRow = iosWeaponPics_HasAmmo(m->aSlices[i].bin) && iosTouch_aWheelAmmo[i] >= 0;
+        r.hidden = !bRow;
+        if (bRow) {
+            const CGFloat a = m->aSlices[i].deg * M_PI / 180.0;
+            r.text = [NSString stringWithFormat:@"%d", MIN(iosTouch_aWheelAmmo[i], 999)];
+            r.font = [UIFont monospacedDigitSystemFontOfSize:f->ammoPt weight:UIFontWeightBold];
+            r.textColor = green;
+            r.bounds = CGRectMake(0, 0, ceil(f->ammoPt * 2.4), ceil(f->ammoPt * 1.3));
+            r.center = CGPointMake(c.x + f->ammoR * cos(a), c.y - f->ammoR * sin(a));
+        }
+    }
+    [CATransaction commit];
+}
+
+// The middle of the weapon wheel with its pictures: the weapon shown (slice
+// i: the one pointed at, else the one in hand) big, its name in its group's
+// colour under it, its ammo in the HUD's green, then the hint; no weapon
+// (cancel, or none in hand): the name and the hint alone
+- (void)layoutWheelCentre:(int)i
+{
+    const iosTouchWheelMap* m = iosTouch_pWheelMap;
+    const CGPoint c = iosTouch_wheelCentre;
+    const CGFloat R0 = iosTouch_wheelR0, R1 = iosTouch_wheelR1, u = R1 / IOSTOUCH_PICWHEEL_UNITS;
+    const int bPic = i >= 0 && i < m->numSlices && aWeaponPic[i];
+    const CGFloat full = MAX(12.0, round(40.0 * u * 2.0) / 2.0); // (the name's size: setWheelTitle)
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    wheelCentrePic.hidden = !bPic;
+    if (bPic) {
+        const CGFloat w = CGImageGetWidth(aWeaponPic[i]), h = CGImageGetHeight(aWeaponPic[i]);
+        const CGFloat k = MIN(250.0 * u / w, 120.0 * u / h) * 1.15; // (its shadow's margin round it)
+        wheelCentrePic.contents = (__bridge id)aWeaponPic[i];
+        wheelCentrePic.bounds = CGRectMake(0, 0, w * k, h * k);
+        wheelCentrePic.position = CGPointMake(c.x, c.y - 68.0 * u);
+        wheelCentrePic.opacity = iosTouch_aWheelEarned[i] ? 1.0 : 0.4;
+    }
+    [CATransaction commit];
+    // the name (one line, or two for a long one), the ammo, the hint under them
+    CGFloat y = c.y + (bPic ? 30.0 * u : 0.0);
+    CGRect tb = wheelTitle.bounds;
+    wheelTitle.center = CGPointMake(c.x, y + (wheelTitle.numberOfLines > 1 ? tb.size.height * 0.5 - full * 0.6 : 0.0));
+    CGFloat bottom = wheelTitle.center.y + tb.size.height * 0.5;
+    const int bAmmo = bPic && iosWeaponPics_HasAmmo(m->aSlices[i].bin) && iosTouch_aWheelAmmo[i] >= 0;
+    wheelAmmo.hidden = !bAmmo;
+    if (bAmmo) {
+        const CGFloat pt = MAX(11.0, round(40.0 * u * 2.0) / 2.0);
+        wheelAmmo.text = [NSString stringWithFormat:@"%d", iosTouch_aWheelAmmo[i]];
+        wheelAmmo.font = [UIFont monospacedDigitSystemFontOfSize:pt weight:UIFontWeightBold];
+        wheelAmmo.textColor = [UIColor colorWithRed:120.0 / 255.0 green:1.0 blue:150.0 / 255.0 alpha:(iosTouch_aWheelEarned[i] ? 1.0 : 0.55)];
+        wheelAmmo.bounds = CGRectMake(0, 0, 2.0 * R0 * 0.8, ceil(pt * 1.25));
+        wheelAmmo.center = CGPointMake(c.x, bottom + pt * 0.6);
+        bottom += pt * 1.25;
+    }
+    wheelHint.bounds = CGRectMake(0, 0, 2.0 * R0 * 0.72, 14.0);
+    wheelHint.center = CGPointMake(c.x, MIN(bottom + 8.0, c.y + R0 - 18.0));
 }
 
 // The opener's slide: the direction from where it went down picks the slice.
@@ -6675,6 +6971,39 @@ static int iosTouch_WheelSliceHasRow(int i)
             aSliceStars[i][0].strokeColor = bPop ? [UIColor clearColor].CGColor : [UIColor colorWithWhite:0.0 alpha:0.78].CGColor;
             aSliceStars[i][1].strokeColor = [UIColor colorWithRed:sr green:sg blue:sb alpha:(bPop ? 0.47 : 0.43)].CGColor;
         }
+        if (bPicWheel) {
+            // The glass look: dark glass in its group's colour, a thin edge in
+            // it; the one pointed at (else the one in hand) filled with it, a
+            // brighter edge and a soft glow; one the player has with no ammo
+            // fainter, one not found yet fainter still, its picture faded
+            const int bLit = i == (hot >= 0 ? hot : bCancel ? -1 : curSlice);
+            const int bOwned = iosTouch_aWheelOwned[i];
+            CGFloat fillA, edgeA, lineW = 1.0, picA;
+            if (bEarned) { fillA = bLit ? 0.45 : 0.07; edgeA = bLit ? 1.0 : 0.69; picA = 1.0; }
+            else if (bOwned) { fillA = bLit ? 0.2 : 0.04; edgeA = bLit ? 0.75 : 0.45; picA = 0.55; }
+            else { fillA = bLit ? 0.12 : 0.03; edgeA = bLit ? 0.6 : 0.3; picA = 0.25; }
+            if (bLit) lineW = 1.75;
+            const CGFloat r = g->r / 255.0, gg = g->g / 255.0, b = g->b / 255.0;
+            const CGFloat lift = (bLit && bEarned) ? 60.0 / 255.0 : 0.0; // (the lit edge brighter)
+            L.fillColor = [UIColor colorWithRed:r green:gg blue:b alpha:fillA].CGColor;
+            if (i == curSlice && !bLit) {
+                L.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.9].CGColor; // (the one in hand)
+                lineW = 1.5;
+            }
+            else L.strokeColor = [UIColor colorWithRed:MIN(1.0, r + lift) green:MIN(1.0, gg + lift) blue:MIN(1.0, b + lift) alpha:edgeA].CGColor;
+            L.lineWidth = lineW;
+            L.shadowColor = [UIColor colorWithRed:r green:gg blue:b alpha:1.0].CGColor;
+            L.shadowOffset = CGSizeZero;
+            L.shadowRadius = 7.0;
+            L.shadowOpacity = (bLit && bEarned) ? 0.75 : 0.0;
+            L.shadowPath = L.path;
+            L.zPosition = bPop ? 1.0 : 0.0;
+            aSlicePic[i].opacity = picA;
+            aSliceLabels[i].textColor = bEarned ? [UIColor whiteColor] : [UIColor colorWithWhite:0.6 alpha:1.0];
+            aSliceRows[i].alpha = bEarned ? 1.0 : 0.55;
+            continue;
+        }
+        aSliceRows[i].alpha = 1.0;
         UIColor* text;
         if (bWeapons && !bEarned && iosTouch_aWheelOwned[i]) {
             // has it, can't switch to it: no ammo for it
@@ -6762,6 +7091,7 @@ static int iosTouch_WheelSliceHasRow(int i)
         if (h) wheelHint.text = [NSString stringWithUTF8String:h];
     }
     if (!bWheelTitleSet || name != wheelTitleName) [self setWheelTitle:name];
+    if (bPicWheel) [self layoutWheelCentre:(hot >= 0 ? hot : bCancel ? -1 : curSlice)];
 
     // A light tick each time the thumb moves onto another slice (or the gap)
     // -- and on a pad, a short rumble
@@ -6786,7 +7116,9 @@ static int iosTouch_WheelSliceHasRow(int i)
     wheelTitleName = name;
     bWheelTitleSet = 1;
     wheelTitle.numberOfLines = 1;
-    wheelTitle.font = [UIFont boldSystemFontOfSize:17.0];
+    // (the weapon wheel's glass look: a little smaller, under its picture)
+    const CGFloat full = bPicWheel ? MAX(12.0, round(40.0 * iosTouch_wheelR1 / IOSTOUCH_PICWHEEL_UNITS * 2.0) / 2.0) : 17.0;
+    wheelTitle.font = [UIFont boldSystemFontOfSize:full];
     wheelTitle.text = text;
     CGFloat w1 = [wheelTitle sizeThatFits:CGSizeMake(1000.0, 1000.0)].width;
     if (iosTouch_wheelKind == IOSTOUCH_WHEEL_WEAPONS && name && strchr(name, ' ') && w1 * IOSTOUCH_WHEEL_TITLE_MIN > W) {
@@ -6795,9 +7127,9 @@ static int iosTouch_WheelSliceHasRow(int i)
         CGSize s2 = [wheelTitle sizeThatFits:CGSizeMake(1000.0, 1000.0)];
         // as wide as the one line may be, and its top corners inside the hole
         CGFloat k = MIN(1.0, MIN(W / s2.width, (0.6 * R0 + 5.0) / s2.height));
-        CGFloat size = floor(17.0 * k * 2.0) / 2.0;
+        CGFloat size = floor(full * k * 2.0) / 2.0;
         wheelTitle.font = [UIFont boldSystemFontOfSize:size];
-        CGFloat h = ceil(s2.height * size / 17.0);
+        CGFloat h = ceil(s2.height * size / full);
         wheelTitle.bounds = CGRectMake(0, 0, W, h);
         wheelTitle.center = CGPointMake(c.x, c.y + 5.0 - h * 0.5);
     }
@@ -7711,6 +8043,7 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
     // An item button shows while the player has some of it; bacta says how many
     // (the game's own icons for them, once: made now, the first time)
     if (!itemPics) [self prepareItemPics];
+    if (!weaponPics) [self prepareWeaponPics]; // (and the weapon wheel's pictures)
     int bItemsChanged = 0;
     for (int i = 0; i < IOSTOUCH_NUM_BUTTONS; i++) {
         if (iosTouch_aButtons[i].kind != KIND_ITEM) continue;
