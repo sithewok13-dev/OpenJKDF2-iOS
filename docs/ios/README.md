@@ -462,7 +462,7 @@ not a button. OpenMoTS shows its own the same way.
   - **ICON** (Jedi Knight): the app's home-screen icon, five saber
     colours (red is the default). Tap one and the icon changes; iOS shows a
     notice saying so. Tap the word ICON to go back to red. Holding BUTTONS
-    doesn't change the icon. OpenMoTS has one icon for now, so no ICON row.
+    doesn't change the icon. OpenMoTS has one icon for now (Mara in stained glass), so no ICON row.
 
   Tap BUTTONS again to close the panel. Any other touch closes it too,
   including one on another tray button, which then does its own thing; a
