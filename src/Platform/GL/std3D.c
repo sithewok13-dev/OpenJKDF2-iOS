@@ -1718,8 +1718,32 @@ void std3D_DrawMapOverlay()
     glDisableVertexAttribArray(programMenu_attribute_coord3d);
 }
 
+#ifdef TARGET_IOS
+// Added (iOS): a strength for what the UI draws next (the HUD's corner gauges
+// at the BUTTONS panel's HUD slider: jkHud.c), 0xFF full. The UI is blended
+// premultiplied (GL_ONE, GL_ONE_MINUS_SRC_ALPHA), so the whole vertex colour
+// is scaled by it: the picture fades evenly over what is behind it.
+static uint8_t std3D_iosUIAlpha = 0xFF;
+void std3D_IosSetUIAlpha(uint8_t alpha)
+{
+    std3D_iosUIAlpha = alpha;
+}
+static void std3D_IosFadeUIColor(uint8_t* r, uint8_t* g, uint8_t* b, uint8_t* a)
+{
+    if (std3D_iosUIAlpha == 0xFF) return;
+    const unsigned k = std3D_iosUIAlpha;
+    *r = (uint8_t)((*r * k + 127) / 255);
+    *g = (uint8_t)((*g * k + 127) / 255);
+    *b = (uint8_t)((*b * k + 127) / 255);
+    *a = (uint8_t)((*a * k + 127) / 255);
+}
+#endif
+
 void std3D_DrawUIBitmapRGBA(stdBitmap* pBmp, int mipIdx, flex_t dstX, flex_t dstY, rdRect* srcRect, flex_t scaleX, flex_t scaleY, int bAlphaOverwrite, uint8_t color_r, uint8_t color_g, uint8_t color_b, uint8_t color_a)
 {
+#ifdef TARGET_IOS
+    std3D_IosFadeUIColor(&color_r, &color_g, &color_b, &color_a); // Added
+#endif
     float internalWidth = Video_menuBuffer.format.width;
     float internalHeight = Video_menuBuffer.format.height;
 
@@ -1872,6 +1896,9 @@ void std3D_DrawUIClearedRect(uint8_t palIdx, rdRect* dstRect)
 
 void std3D_DrawUIClearedRectRGBA(uint8_t color_r, uint8_t color_g, uint8_t color_b, uint8_t color_a, rdRect* dstRect)
 {
+#ifdef TARGET_IOS
+    std3D_IosFadeUIColor(&color_r, &color_g, &color_b, &color_a); // Added
+#endif
     if (!has_initted) return;
     if (!dstRect) return;
     double dstX = dstRect->x;

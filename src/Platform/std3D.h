@@ -138,6 +138,9 @@ void std3D_DrawUIBitmapRGBA(stdBitmap* pBmp, int mipIdx, flex_t dstX, flex_t dst
 void std3D_DrawUIBitmap(stdBitmap* pBmp, int mipIdx, flex_t dstX, flex_t dstY, rdRect* srcRect, flex_t scale, int bAlphaOverwrite);
 void std3D_DrawUIClearedRect(uint8_t palIdx, rdRect* dstRect);
 void std3D_DrawUIClearedRectRGBA(uint8_t color_r, uint8_t color_g, uint8_t color_b, uint8_t color_a, rdRect* dstRect);
+#ifdef TARGET_IOS
+void std3D_IosSetUIAlpha(uint8_t alpha); // Added (iOS): the HUD gauges' strength (GL/std3D.c)
+#endif
 int std3D_IsReady();
 
 #ifdef __cplusplus

@@ -32,7 +32,10 @@ everything on a phone.
     tap, the liquid flashing; slid off, none), no hold.
   - QUICK SAVE / QUICK LOAD are labelled SAVE / LOAD, and a tap opens the game's
     own Save or Load screen (iOS; Android's overlay is still hold only).
-  - CHEAT (sithewok): held 0.5 s = sithewok on/off (as ever); a tap = the
+  - CHEAT (sithewok): the Sith emblem alone, no round or edge (the touch area
+    the round's), white 0.85 with a soft dark shadow off, red with a soft red
+    glow on (`refreshButtonLooks`); the hold's ring and the editor's pick ring
+    still show. Held 0.5 s = sithewok on/off (as ever); a tap = the
     **cheat menu** (the Half-Life port's design, its
     `Documentation/ios-cheat-menu.md`): a dark rounded panel under CHEAT (above
     it without room), a row per switch of the games' own cheats: Fly
@@ -61,7 +64,17 @@ everything on a phone.
     the view scaled, drawn at its normal radius inside, `.radius` the drawn
     size (touches, clearances); words whole on a line (`fitLabel:`, not the
     pictures). `applyMoves` runs after the layout, before the FPS label, the
-    top text and the stand-in places.
+    top text and the stand-in places. The HUD's two corner gauges are in it
+    too (outlines HEALTH, AMMO): only up and down, each against its own screen
+    edge (the art's straps end in a straight cut), never lower than normal
+    (the home bar), top on screen; SIZE 70-150% (ALL is the buttons only),
+    double tap, RESET. Kept beside the buttons (`iosTouchGaugeOffsets_<w>x<h>`,
+    "LGAUGE:0,dy,size"). Plain C `src/Platform/iOS/iosHudGauges.c` (test
+    `tests/IOSHudGaugesTest.c`) holds the moves, sizes and the HUD strength
+    and places them (`iosHudGauge_Place`) for both the editor and `jkHud.c`
+    (`jkHud_IosPlaceGauges`: the HUD scale times the size while a gauge's
+    parts are drawn, `jkHud_IosUseGauge`; the getters keep the normal place,
+    so FIRE is laid out by it). AUTOPLAY and pad play draw them moved too.
 - **Mysteries of the Sith** is a separate app, **OpenMoTS**
   (`packaging/ios/make_mots_app.sh`), with its own bundle id and Files folder.
 - **AUTOPLAY** (both apps), a self-playing show for screen recordings: MENU's
@@ -140,14 +153,17 @@ everything on a phone.
   - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, BUTTONS, FPS,
     AUTOPLAY, keyboard.
   - BUTTONS (tray; replaces OPACITY and MOVE BUTTONS): tap = a panel under the
-    tray (lit while out; a touch off it closes it) with two rows: OPACITY, a
+    tray (lit while out; a touch off it closes it) with three rows: OPACITY, a
     slider 20% to 100% in 5% steps, live, saved on lift (`iosTouchOpacity`,
-    default 100%), its value at the right; MOVE & SIZE, which closes the panel
-    and the tray and opens MOVE BUTTONS' editor. Hold 0.45 s (ring) = 100% and
-    every button in its normal place and size (RESET's, this screen size), a
+    default 100%), its value at the right; HUD, the same for the HUD's corner
+    gauges and their numbers (`iosTouchHudOpacity`; drawn by the game at that
+    strength: `std3D_IosSetUIAlpha`, the UI's vertex colour premultiplied);
+    MOVE & SIZE, which closes the panel
+    and the tray and opens MOVE BUTTONS' editor. Hold 0.45 s (ring) = both 100% and
+    every button and gauge in its normal place and size (RESET's, this screen size), a
     toast and a success haptic, the panel closed. Every control in play follows
     OPACITY; the tray, its rows and the wheels stay at full.
-  - ICON (the BUTTONS panel's third row, only when the app has two or more
+  - ICON (the BUTTONS panel's fourth row, only when the app has two or more
     icons; the owner's standard for every port): the app's icons as small
     pictures, the one in use ringed gold; a tap = that icon on the home screen
     (`setAlternateIconName`, iOS's own notice); ICON's name = the first (the

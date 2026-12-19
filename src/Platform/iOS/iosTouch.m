@@ -36,6 +36,7 @@
 #include "Enhanced/iosSceneSkip.h"
 #include "Enhanced/iosItemIcons.h"
 #include "Platform/iOS/IOSTouchLayout.h"
+#include "Platform/iOS/iosHudGauges.h"
 
 // (what is made here and handed on: let go of once used, with ARC or without)
 #if __has_feature(objc_arc)
@@ -500,14 +501,14 @@ enum { IOSTOUCH_CHIP_CARD_R = 0, IOSTOUCH_CHIP_CARD_L, // (the hand cards: a tap
 #define IOSTOUCH_OPACITY_STEP 0.05
 #define IOSTOUCH_OPACITY_W 300.0
 #define IOSTOUCH_OPACITY_ROW_H 40.0
-// ICON, a third row when the app has icons to pick (its Info.plist's
+// ICON, a fourth row when the app has icons to pick (its Info.plist's
 // SWIconChoices, two or more names, the first the app's own icon:
 // packaging/ios/icon_choices.sh; none: no row, the panel two rows): a small
 // picture of each icon (IconChoice-<name>.png), the one in use ringed gold; a
 // tap makes it the home screen's icon (iOS says so in its own notice); ICON's
 // name tapped = the first, the default. BUTTONS held leaves the icon alone.
 static NSArray<NSString*>* iosTouch_aIconChoices;
-#define IOSTOUCH_OPACITY_H ((iosTouch_aIconChoices ? 3 : 2) * IOSTOUCH_OPACITY_ROW_H + 8.0)
+#define IOSTOUCH_OPACITY_H ((iosTouch_aIconChoices ? 4 : 3) * IOSTOUCH_OPACITY_ROW_H + 8.0) // (OPACITY, HUD, MOVE & SIZE, ICON)
 #define IOSTOUCH_ICON_THUMB 34.0
 // The tray's LEVEL in cheat mode (in multiplayer only for a co-op host who
 // may pick the level): a tap opens the list of the episode's levels
@@ -535,6 +536,7 @@ enum {
     ROLE_AUTOPLAY,    // AUTOPLAY's show: anywhere (its gestures: a double tap, a long press)
     ROLE_SCENESKIP,   // one of the level's scenes: anywhere but SAVE, LOAD, MENU and the tray (a tap skips it)
     ROLE_MOVE,        // MOVE BUTTONS: dragging a button (its button)
+    ROLE_GAUGE,       // MOVE BUTTONS: dragging one of the HUD's corner gauges up or down (button: IOSHUDGAUGE_LEFT / _RIGHT)
 };
 
 enum {
@@ -979,6 +981,29 @@ static const char* const iosTouch_aMoveTitles[BTN_MOVE_COUNT] = {
     "FIRE", "ALT", "DUCK", "ACT", "JUMP", "FORCE", "NEXT WPN", "LAST WPN", "POWERS", "LIGHT", "IR", "BACTA",
     "SAVE", "LOAD", "MENU", "CAMERA", "SABER", "CHEAT", "VIEW",
 };
+
+// The HUD's two corner gauges (health and shields left, ammo and the Force
+// right: drawn by the game, jkHud.c) are in the editor too, each shown as an
+// outline where the game draws it, picked, dragged and sized as a button
+// is (SIZE, a double tap, RESET; ALL sizes only the buttons). Sideways each
+// stays against its own screen edge (the art's straps end in a straight cut
+// only the edge hides): it only moves up and down, never lower than its
+// normal place (clear of the home indicator) and its top on screen
+// (iosHudGauge_Place, plain C, which the game draws by too). Kept per screen
+// size beside the buttons' (IOSTOUCH_GAUGE_DEFAULTS_KEY + "_<w>x<h>", the
+// same text: "LGAUGE:0,dy,size"); handed to the game each layout
+// (iosHudGauge_Set), so AUTOPLAY and a game controller's play draw them
+// there too.
+#define IOSTOUCH_GAUGE_DEFAULTS_KEY "iosTouchGaugeOffsets"
+static float iosTouch_aGaugeDx[IOSHUDGAUGE_COUNT], iosTouch_aGaugeDy[IOSHUDGAUGE_COUNT]; // (dx: always 0, kept for the text's form)
+static float iosTouch_aGaugeSize[IOSHUDGAUGE_COUNT] = { 1.0f, 1.0f };
+static int iosTouch_gaugePicked = -1; // (the gauge SIZE sizes; -1: none, a button or ALL)
+static const char* const iosTouch_aGaugeNames[IOSHUDGAUGE_COUNT] = { "LGAUGE", "RGAUGE" };
+static const char* const iosTouch_aGaugeTitles[IOSHUDGAUGE_COUNT] = { "HEALTH", "AMMO" };
+// The BUTTONS panel's HUD row: how strongly the two gauges show (their
+// numbers too), 20% to 100% in 5% steps, live, kept on lift
+// (iosHudGauge_SetOpacity, read by the game); the buttons' OPACITY apart
+#define IOSTOUCH_HUDOPACITY_DEFAULTS_KEY @"iosTouchHudOpacity"
 
 static int iosTouch_Movable(int b)
 {
@@ -1873,6 +1898,8 @@ typedef struct {
     UIView* opacityBack;       // BUTTONS' panel under the tray: its backing...
     UISlider* opacitySlider;   // ...OPACITY's slider, its value...
     UILabel* opacityValue;
+    UISlider* hudOpacitySlider; // ...HUD's (the gauges' strength), its value...
+    UILabel* hudOpacityValue;
     UIButton* moveSizeButton;  // ...MOVE & SIZE (the editor)...
     NSMutableArray<UIButton*>* iconThumbs; // ...and ICON's pictures (only with icons to pick)
     CAShapeLayer* runTrayChevrons; // the tray's RUN: the run marker's "^^"
@@ -1928,6 +1955,11 @@ typedef struct {
     CGPoint aNormalCentres[BTN_MOVE_COUNT];
     CAShapeLayer* aMoveRings[BTN_MOVE_COUNT];
     CGPoint aMoveFrom[BTN_MOVE_COUNT];
+    // ...the gauges' outlines (an outline each, its name) and where a
+    // dragged one's move started
+    UIView* aGaugeBox[IOSHUDGAUGE_COUNT];
+    CAShapeLayer* aGaugeRing[IOSHUDGAUGE_COUNT];
+    float aGaugeFrom[IOSHUDGAUGE_COUNT];
     UIView* moveBar;
     UILabel* moveSizeLabel;
     UISlider* moveSizeSlider;
@@ -2007,6 +2039,13 @@ typedef struct {
 - (void)refreshIconThumbs;
 - (void)stopMoving;
 - (void)applyMoves;
+- (void)setHudOpacity:(float)k keep:(int)bKeep;
+- (void)placeGaugeBoxes;
+- (int)gaugeAt:(CGPoint)p;
+- (int)heldGauge;
+- (void)pickGauge:(int)k;
+- (void)setGauge:(int)k dy:(float)dy size:(float)size;
+- (void)dragGauge:(iosTouchSlot*)s;
 - (void)makeMoveBar;
 - (void)fitLabel:(int)i;
 - (void)drawAtSize:(int)i;
@@ -2039,8 +2078,10 @@ static const CGPoint iosTouch_aSithSpoke[13] = {
     { -0.2288, 0.6491 }, { -0.2288, 0.5761 }, { -0.2026, 0.5761 }, { -0.2026, 0.6075 }, { -0.0980, 0.6679 }, { -0.0438, 0.1961 }
 };
 #define IOSTOUCH_SITH_DISC 0.2843f
-// (its size on CHEAT: the hexagon's corners at this much of the button's radius)
-#define IOSTOUCH_SITH_SIZE 0.64f
+// (its size on CHEAT: the hexagon's corners at this much of the button's
+// radius; the emblem alone, with no round or edge, so bigger than inside
+// one, just inside the hold's ring)
+#define IOSTOUCH_SITH_SIZE 0.8f
 
 static UIBezierPath* IOSTouch_SithEmblemPath(CGPoint c, CGFloat r)
 {
@@ -2431,15 +2472,23 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
         aButtonViews[BTN_SABER].hidden = YES;
         [self refreshSaberIcons];
 
-        // CHEAT: the Sith emblem, in the white of the other buttons' labels
-        // (red, with the button's edge, while the cheat is on), under the
-        // hold's ring; its tray switch just says CHEAT
+        // CHEAT: the Sith emblem alone, no round behind it and no edge (the
+        // touch area the button's round, as before), in the white of the
+        // other buttons' labels with a soft dark shadow (red with a soft red
+        // glow while the cheat is on: -refreshButtonLooks), under the hold's
+        // ring; its tray switch just says CHEAT
         {
             const CGFloat r = iosTouch_aButtons[BTN_CHEAT].radius;
+            UILabel* l = aButtonViews[BTN_CHEAT];
+            l.layer.borderWidth = 0.0;
+            l.backgroundColor = [UIColor clearColor];
+            l.clipsToBounds = NO; // (the glow goes past the round)
             cheatEmblem = [CAShapeLayer layer];
             cheatEmblem.frame = CGRectMake(0, 0, 2 * r, 2 * r);
             cheatEmblem.path = IOSTouch_SithEmblemPath(CGPointMake(r, r), r * IOSTOUCH_SITH_SIZE).CGPath;
             cheatEmblem.fillColor = [UIColor colorWithWhite:1.0 alpha:0.85].CGColor;
+            cheatEmblem.shadowPath = cheatEmblem.path;
+            cheatEmblem.shadowOffset = CGSizeZero;
             [aButtonViews[BTN_CHEAT].layer addSublayer:cheatEmblem];
         }
         // LIGHT's, IR's and BACTA's pictures, and BACTA's badge (hidden until
@@ -2681,9 +2730,12 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
         {
             id kept = [[NSUserDefaults standardUserDefaults] objectForKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
             if (kept) iosTouch_opacity = [kept isKindOfClass:[NSNumber class]] ? iosTouch_OpacityStep([kept floatValue]) : 1.0f;
+            // (the HUD's strength, likewise: 100% unless set)
+            id keptHud = [[NSUserDefaults standardUserDefaults] objectForKey:IOSTOUCH_HUDOPACITY_DEFAULTS_KEY];
+            iosHudGauge_SetOpacity(keptHud && [keptHud isKindOfClass:[NSNumber class]] ? [keptHud floatValue] : 1.0f);
         }
-        // BUTTONS' panel: OPACITY (its name, the slider, its value), then
-        // MOVE & SIZE, a row each
+        // BUTTONS' panel: OPACITY (its name, the slider, its value), HUD
+        // (the same, for the HUD's gauges), then MOVE & SIZE, a row each
         {
             // (ICON's choices: two or more, and iOS able to change the icon)
             NSArray* a = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"SWIconChoices"];
@@ -2708,8 +2760,27 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             opacityValue.textColor = [UIColor whiteColor];
             opacityValue.textAlignment = NSTextAlignmentRight;
             [opacityBack addSubview:opacityValue];
+            UILabel* hudName = [[UILabel alloc] initWithFrame:CGRectMake(12, pad + row, 74, row)];
+            hudName.text = @"HUD";
+            hudName.font = [UIFont boldSystemFontOfSize:12.0];
+            hudName.textColor = [UIColor colorWithWhite:1.0 alpha:0.85];
+            [opacityBack addSubview:hudName];
+            hudOpacityValue = [[UILabel alloc] initWithFrame:CGRectMake(w - 12 - 44, pad + row, 44, row)];
+            hudOpacityValue.font = [UIFont monospacedDigitSystemFontOfSize:13.0 weight:UIFontWeightSemibold];
+            hudOpacityValue.textColor = [UIColor whiteColor];
+            hudOpacityValue.textAlignment = NSTextAlignmentRight;
+            [opacityBack addSubview:hudOpacityValue];
+            hudOpacitySlider = [[UISlider alloc] initWithFrame:CGRectMake(86, pad + row + 5, w - 86 - 12 - 44 - 8, 30)];
+            hudOpacitySlider.minimumValue = IOSHUDGAUGE_OPACITY_MIN;
+            hudOpacitySlider.maximumValue = 1.0;
+            hudOpacitySlider.value = iosHudGauge_Opacity();
+            hudOpacitySlider.minimumTrackTintColor = [UIColor colorWithRed:0.47 green:0.78 blue:1.0 alpha:0.95];
+            [hudOpacitySlider addTarget:self action:@selector(hudOpacitySlid:) forControlEvents:UIControlEventValueChanged];
+            [hudOpacitySlider addTarget:self action:@selector(hudOpacityLifted:)
+                       forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+            [opacityBack addSubview:hudOpacitySlider];
             moveSizeButton = [UIButton buttonWithType:UIButtonTypeCustom];
-            moveSizeButton.frame = CGRectMake(12, pad + row + 4, w - 24, row - 8);
+            moveSizeButton.frame = CGRectMake(12, pad + 2 * row + 4, w - 24, row - 8);
             [moveSizeButton setTitle:@"MOVE & SIZE" forState:UIControlStateNormal];
             moveSizeButton.titleLabel.font = [UIFont boldSystemFontOfSize:13.0];
             [moveSizeButton setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.9] forState:UIControlStateNormal];
@@ -2721,7 +2792,7 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             [opacityBack addSubview:moveSizeButton];
             if (iosTouch_aIconChoices) {
                 // ICON: its name (a tap: the default icon), then the pictures
-                const CGFloat y = pad + 2 * row;
+                const CGFloat y = pad + 3 * row;
                 UIButton* iconName = [UIButton buttonWithType:UIButtonTypeCustom];
                 iconName.frame = CGRectMake(12, y, 70, row);
                 [iconName setTitle:@"ICON" forState:UIControlStateNormal];
@@ -3225,6 +3296,30 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             ring.hidden = YES;
             [aButtonViews[i].layer addSublayer:ring];
             aMoveRings[i] = ring;
+        }
+        // (the HUD's gauges: an outline each where the game draws it, its
+        // name inside; under the buttons, so one over it is picked first)
+        for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) {
+            UIView* box = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 60, 60)];
+            box.userInteractionEnabled = NO;
+            box.backgroundColor = [UIColor colorWithRed:0.47 green:0.78 blue:1.0 alpha:0.10];
+            box.layer.cornerRadius = 10.0;
+            box.hidden = YES;
+            CAShapeLayer* ring = [CAShapeLayer layer];
+            ring.fillColor = [UIColor clearColor].CGColor;
+            [box.layer addSublayer:ring];
+            UILabel* name = IOSTOUCH_AUTORELEASE([[UILabel alloc] initWithFrame:CGRectMake(0, 4, 60, 14)]);
+            name.text = [NSString stringWithUTF8String:iosTouch_aGaugeTitles[k]];
+            name.font = [UIFont systemFontOfSize:10 weight:UIFontWeightHeavy];
+            name.textColor = [UIColor colorWithWhite:1.0 alpha:0.9];
+            name.textAlignment = NSTextAlignmentCenter;
+            name.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+            name.shadowColor = [UIColor colorWithWhite:0.0 alpha:0.7];
+            name.shadowOffset = CGSizeMake(0, 1);
+            [box addSubview:name];
+            [self insertSubview:box belowSubview:aButtonViews[0]];
+            aGaugeBox[k] = box;
+            aGaugeRing[k] = ring;
         }
         [self refreshMoveRings];
         [self makeMoveBar];
@@ -3921,7 +4016,7 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
         // (LIGHT, IR and BACTA as pictures: the item alone, at full strength --
         // off is in the picture itself -- no round behind it, no edge)
         const int bPic = itemPics == 1 && iosTouch_aButtons[i].kind == KIND_ITEM;
-        if (bPic) aButtonViews[i].backgroundColor = [UIColor clearColor];
+        if (bPic || i == BTN_CHEAT) aButtonViews[i].backgroundColor = [UIColor clearColor]; // (CHEAT: the emblem alone)
         // A switched-on item (field light, IR goggles), the open typing line
         // (on MENU and the tray's keyboard), the FPS readout being on (on
         // the tray's FPS) and gyro aiming being on (on the tray's GYRO)
@@ -3971,11 +4066,23 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
     forceRing.opacity = iosTouch_SaberWheelHides(BTN_FORCE) ? 0.0 : (bForceRingFull ? 1.0 : (iosTouch_aButtonHeld[BTN_FORCE] ? 1.0 : IOSTOUCH_IDLE_ALPHA)) * iosTouch_opacity;
     if (iosTouch_bAutoplay && !iosTouch_bApShown) forceRing.opacity = 0.0; // (AUTOPLAY's show, nothing shown)
     runTrayChevrons.strokeColor = [UIColor colorWithWhite:1.0 alpha:(iosGame_IsAlwaysRun() ? 1.0 : 0.85)].CGColor;
-    // CHEAT's emblem and edge in a quiet red while the cheat is on: only
-    // their colour changes (the edge as wide as every other button's)
-    cheatEmblem.fillColor = iosTouch_bCheatOn ? [UIColor colorWithRed:0.9 green:0.32 blue:0.28 alpha:0.95].CGColor
-                                              : [UIColor colorWithWhite:1.0 alpha:0.85].CGColor;
-    if (iosTouch_bCheatOn) aButtonViews[BTN_CHEAT].layer.borderColor = [UIColor colorWithRed:0.9 green:0.32 blue:0.28 alpha:0.8].CGColor;
+    // CHEAT's emblem in a quiet red with a soft red glow while the cheat is
+    // on; off, white with a soft dark shadow (to stand out on a light
+    // scene, as the item pictures do)
+    if (iosTouch_bCheatOn) {
+        cheatEmblem.fillColor = [UIColor colorWithRed:0.9 green:0.32 blue:0.28 alpha:0.95].CGColor;
+        cheatEmblem.shadowColor = [UIColor colorWithRed:0.9 green:0.32 blue:0.28 alpha:1.0].CGColor;
+        cheatEmblem.shadowOpacity = 0.85;
+        cheatEmblem.shadowRadius = 5.0;
+        cheatEmblem.shadowOffset = CGSizeZero;
+    }
+    else {
+        cheatEmblem.fillColor = [UIColor colorWithWhite:1.0 alpha:0.85].CGColor;
+        cheatEmblem.shadowColor = [UIColor blackColor].CGColor;
+        cheatEmblem.shadowOpacity = 0.5;
+        cheatEmblem.shadowRadius = 1.6;
+        cheatEmblem.shadowOffset = CGSizeMake(0.0, 0.8);
+    }
     [CATransaction commit];
 }
 
@@ -5182,8 +5289,10 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
 {
     if (iosTouch_optRow == row) return;
     // (OPACITY's slider going away: the strength kept, however it was set)
-    if (iosTouch_optRow == IOSTOUCH_ROW_OPACITY)
+    if (iosTouch_optRow == IOSTOUCH_ROW_OPACITY) {
         [[NSUserDefaults standardUserDefaults] setFloat:iosTouch_opacity forKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
+        [[NSUserDefaults standardUserDefaults] setFloat:iosHudGauge_Opacity() forKey:IOSTOUCH_HUDOPACITY_DEFAULTS_KEY];
+    }
     iosTouch_optRow = row;
     if (row != IOSTOUCH_ROW_CAMERA) iosTouch_bKindsOpen = 0;
     gyroOptBack.hidden = row != IOSTOUCH_ROW_GYRO;
@@ -5194,6 +5303,7 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     for (int i = BTN_CAMOPT_FIRST; i <= BTN_CAMOPT_LAST; i++) aButtonViews[i].hidden = !iosTouch_bKindsOpen;
     opacityBack.hidden = row != IOSTOUCH_ROW_OPACITY;
     opacitySlider.value = iosTouch_opacity;
+    hudOpacitySlider.value = iosHudGauge_Opacity();
     if (row == IOSTOUCH_ROW_OPACITY) [self refreshIconThumbs];
     [self placeVersionLabel];
     [self releaseOptTouches];
@@ -5544,6 +5654,7 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     aButtonViews[BTN_TRAYLOOK].text = [NSString stringWithFormat:@"LOOK\n%gx", (double)iosTouch_lookScale];
     aButtonViews[BTN_TRAYBUTTONS].text = @"BUTTONS";
     opacityValue.text = [NSString stringWithFormat:@"%d%%", (int)lroundf(iosTouch_opacity * 100.0f)];
+    hudOpacityValue.text = [NSString stringWithFormat:@"%d%%", (int)lroundf(iosHudGauge_Opacity() * 100.0f)];
     aButtonViews[BTN_TRAYFPS].text = [NSString stringWithFormat:@"FPS\n%d", iosTouch_maxFps];
     // GYRO and SENS say what they are set to on a second line: at the size
     // of a two-line label, condensed so "ALWAYS" fits a circle this small,
@@ -5698,9 +5809,10 @@ static NSString* iosTouch_IconInUse(void)
 - (void)buttonsBackToNormal
 {
     [self setOpacity:1.0f keep:1];
+    [self setHudOpacity:1.0f keep:1];
     [self resetMoves];
     [self setOptRow:IOSTOUCH_ROW_NONE];
-    iosGame_ShowMessageInPlace("Buttons back to normal: 100% opacity, every button in its place and size");
+    iosGame_ShowMessageInPlace("Buttons back to normal: 100% opacity, every button and the HUD in its place and size");
     static UINotificationFeedbackGenerator* pDone = nil;
     if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
     [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
@@ -5728,6 +5840,35 @@ static NSString* iosTouch_IconInUse(void)
         return;
     }
     [self setOpacity:slider.value keep:1];
+}
+
+// The HUD's gauges at strength k (to its steps), the game drawing them so
+// from the next frame; the slider and HUD's value follow. Kept with bKeep.
+- (void)setHudOpacity:(float)k keep:(int)bKeep
+{
+    iosHudGauge_SetOpacity(k);
+    hudOpacitySlider.value = iosHudGauge_Opacity();
+    [self refreshGyroLabels];
+    if (bKeep) [[NSUserDefaults standardUserDefaults] setFloat:iosHudGauge_Opacity() forKey:IOSTOUCH_HUDOPACITY_DEFAULTS_KEY];
+}
+
+// HUD's slider moved, and lifted: as OPACITY's (only while the panel is out)
+- (void)hudOpacitySlid:(UISlider*)slider
+{
+    if (iosTouch_optRow != IOSTOUCH_ROW_OPACITY || !iosTouch_bTrayOpen) {
+        slider.value = iosHudGauge_Opacity();
+        return;
+    }
+    [self setHudOpacity:slider.value keep:0];
+}
+
+- (void)hudOpacityLifted:(UISlider*)slider
+{
+    if (iosTouch_optRow != IOSTOUCH_ROW_OPACITY || !iosTouch_bTrayOpen) {
+        slider.value = iosHudGauge_Opacity();
+        return;
+    }
+    [self setHudOpacity:slider.value keep:1];
 }
 
 // The hold ring of a tray button with a hold of its own (iosTouch_IsTrayHold)
@@ -6739,6 +6880,11 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
                 [self dragMove:s];
                 continue;
             }
+            if (s->role == ROLE_GAUGE) {
+                s->last = p;
+                [self dragGauge:s];
+                continue;
+            }
             if (s->role == ROLE_FREEZE) {
                 [self moveFreeze:s to:p];
                 s->last = p;
@@ -6894,6 +7040,14 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
             if (s->role == ROLE_MOVE) {
                 s->last = p;
                 [self dropMove:s];
+                memset(s, 0, sizeof(*s));
+                continue;
+            }
+            if (s->role == ROLE_GAUGE) {
+                // (let go: it stays where it was dragged to, as far as it may go)
+                s->last = p;
+                [self dragGauge:s];
+                [moveThump impactOccurred];
                 memset(s, 0, sizeof(*s));
                 continue;
             }
@@ -8211,6 +8365,18 @@ static CGFloat iosTouch_MoveDx(int b)
     // version 2, every button on its own; a "*" size, all, is taken in)
     IOSTouchLayout_Upgrade(version, NULL, NULL, BTN_MOVE_COUNT, iosTouch_aMoveX, iosTouch_aMoveY, iosTouch_aMoveSize, &all);
     iosTouch_movePicked = -1;
+    // (the gauges', beside them: the same text, under a key of their own)
+    char gaugeKey[sizeof(iosTouch_moveKey)];
+    IOSTouchLayout_Key(IOSTOUCH_GAUGE_DEFAULTS_KEY, (float)self.bounds.size.width, (float)self.bounds.size.height, gaugeKey, sizeof(gaugeKey));
+    NSString* gaugeText = [[NSUserDefaults standardUserDefaults] stringForKey:[NSString stringWithUTF8String:gaugeKey]];
+    IOSTouchLayout_Parse(gaugeText.UTF8String, iosTouch_aGaugeNames, IOSHUDGAUGE_COUNT, iosTouch_aGaugeDx, iosTouch_aGaugeDy,
+                         iosTouch_aGaugeSize, NULL);
+    for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) {
+        iosTouch_aGaugeDx[k] = 0.0f;
+        if (iosTouch_aGaugeDy[k] > 0.0f) iosTouch_aGaugeDy[k] = 0.0f;
+        iosHudGauge_Set(k, iosTouch_aGaugeDy[k], iosTouch_aGaugeSize[k]);
+    }
+    iosTouch_gaugePicked = -1;
     [self showMoveSize];
 }
 
@@ -8223,6 +8389,14 @@ static CGFloat iosTouch_MoveDx(int b)
     NSString* key = [NSString stringWithUTF8String:iosTouch_moveKey];
     if (len > 0) [[NSUserDefaults standardUserDefaults] setObject:[NSString stringWithUTF8String:text] forKey:key];
     else [[NSUserDefaults standardUserDefaults] removeObjectForKey:key];
+    // (for the screen size the buttons' were read for: "_<w>x<h>")
+    char gaugeKey[sizeof(iosTouch_moveKey)];
+    snprintf(gaugeKey, sizeof(gaugeKey), "%s%s", IOSTOUCH_GAUGE_DEFAULTS_KEY, iosTouch_moveKey + strlen(IOSTOUCH_MOVE_DEFAULTS_KEY));
+    const int gaugeLen = IOSTouchLayout_Format(iosTouch_aGaugeNames, IOSHUDGAUGE_COUNT, iosTouch_aGaugeDx, iosTouch_aGaugeDy,
+                                               iosTouch_aGaugeSize, text, sizeof(text));
+    NSString* gk = [NSString stringWithUTF8String:gaugeKey];
+    if (gaugeLen > 0) [[NSUserDefaults standardUserDefaults] setObject:[NSString stringWithUTF8String:text] forKey:gk];
+    else [[NSUserDefaults standardUserDefaults] removeObjectForKey:gk];
 }
 
 // (the editor shows every button in play: the items, SABER and POWERS too,
@@ -8266,11 +8440,108 @@ static int iosTouch_MoveShows(int b)
         iosTouch_aButtons[i].radius = aCircles[i].r; // (as touches find it, and the rest keeps clear of it)
         [self drawAtSize:i];
     }
+    // (the gauges: how high they may go, then where they are, for the game
+    // and the editor's outlines)
+    UIEdgeInsets in = UIEdgeInsetsZero;
+    if (@available(iOS 11.0, *)) in = self.safeAreaInsets;
+    iosHudGauge_SetTop((float)MAX(in.top, 0.0));
+    for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) iosHudGauge_Set(k, iosTouch_aGaugeDy[k], iosTouch_aGaugeSize[k]);
+    [self placeGaugeBoxes];
     // (a drag under way when the screen changed: let go of)
     for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
         iosTouchSlot* s = &iosTouch_aSlots[k];
-        if (s->touch && s->role == ROLE_MOVE) s->role = ROLE_IGNORED;
+        if (s->touch && (s->role == ROLE_MOVE || s->role == ROLE_GAUGE)) s->role = ROLE_IGNORED;
     }
+}
+
+// a gauge's normal place as the game has it (points), 0 if there's no HUD
+static int iosTouch_GaugeHome(int k, iosHudGaugeRect_t* pHome)
+{
+    return k == IOSHUDGAUGE_RIGHT ? jkHud_IosGetRightGaugeRectPt(&pHome->x0, &pHome->y0, &pHome->x1, &pHome->y1)
+                                  : jkHud_IosGetLeftGaugeRectPt(&pHome->x0, &pHome->y0, &pHome->x1, &pHome->y1);
+}
+
+// where a gauge is drawn now (as the game draws it: iosHudGauge_Place), 0 if there's no HUD
+static int iosTouch_GaugeRect(int k, CGRect* pRect)
+{
+    iosHudGaugeRect_t home, at;
+    if (!iosTouch_GaugeHome(k, &home)) return 0;
+    iosHudGauge_Place(k, &home, iosTouch_aGaugeSize[k], iosTouch_aGaugeDy[k], iosHudGauge_Top(), &at);
+    *pRect = CGRectMake(at.x0, at.y0, at.x1 - at.x0, at.y1 - at.y0);
+    return pRect->size.width > 0.0 && pRect->size.height > 0.0;
+}
+
+// The gauges' outlines while editing: each where the game draws it (gold
+// and solid while picked, else dashed blue, as the buttons' rings)
+- (void)placeGaugeBoxes
+{
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) {
+        UIView* box = aGaugeBox[k];
+        if (!box) continue;
+        CGRect r = CGRectZero;
+        const int bShown = iosTouch_bMoving && iosTouch_GaugeRect(k, &r);
+        box.hidden = !bShown;
+        if (!bShown) continue;
+        box.frame = r;
+        CAShapeLayer* ring = aGaugeRing[k];
+        ring.frame = box.bounds;
+        ring.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(box.bounds, 1.5, 1.5) cornerRadius:9.0].CGPath;
+        const int bPicked = k == iosTouch_gaugePicked;
+        ring.strokeColor = bPicked ? IOSTouch_Gold(1.0).CGColor : [UIColor colorWithRed:0.47 green:0.78 blue:1.0 alpha:0.9].CGColor;
+        ring.lineWidth = bPicked ? 3.5 : 1.5;
+        ring.lineDashPattern = bPicked ? nil : @[ @4, @3 ];
+    }
+    [CATransaction commit];
+}
+
+// the gauge a finger is on (its outline, a little round it), -1 none
+- (int)gaugeAt:(CGPoint)p
+{
+    for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) {
+        CGRect r;
+        if (aGaugeBox[k] && !aGaugeBox[k].hidden && iosTouch_GaugeRect(k, &r)
+            && CGRectContainsPoint(CGRectInset(r, -IOSTOUCH_TOUCH_SLOP, -IOSTOUCH_TOUCH_SLOP), p))
+            return k;
+    }
+    return -1;
+}
+
+// the gauge a finger holds (being dragged), -1 none
+- (int)heldGauge
+{
+    for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
+        const iosTouchSlot* s = &iosTouch_aSlots[k];
+        if (s->touch && s->role == ROLE_GAUGE) return s->button;
+    }
+    return -1;
+}
+
+// a gauge picked (SIZE sizes it alone): no button picked
+- (void)pickGauge:(int)k
+{
+    if (k != iosTouch_gaugePicked || iosTouch_movePicked >= 0) [runTick selectionChanged];
+    iosTouch_movePicked = -1;
+    iosTouch_gaugePicked = k;
+    [self refreshMoveRings];
+    [self showMoveSize];
+}
+
+// a gauge's move and size, as kept, handed to the game, its outline there
+- (void)setGauge:(int)k dy:(float)dy size:(float)size
+{
+    iosTouch_aGaugeDx[k] = 0.0f;
+    iosHudGauge_Set(k, dy, size);
+    iosTouch_aGaugeDy[k] = iosHudGauge_Dy(k);
+    iosTouch_aGaugeSize[k] = iosHudGauge_Size(k);
+    // (kept as where it is drawn: no further than the screen lets it go)
+    iosHudGaugeRect_t home, at;
+    if (iosTouch_GaugeHome(k, &home)) {
+        iosTouch_aGaugeDy[k] = iosHudGauge_Place(k, &home, iosTouch_aGaugeSize[k], iosTouch_aGaugeDy[k], iosHudGauge_Top(), &at);
+        iosHudGauge_Set(k, iosTouch_aGaugeDy[k], iosTouch_aGaugeSize[k]);
+    }
+    [self placeGaugeBoxes];
 }
 
 // A button drawn at its size: the whole button scaled (its round, edge,
@@ -8361,8 +8632,9 @@ static int iosTouch_MoveShows(int b)
 // the button SIZE sizes (-1: ALL), its gold ring and the slider
 - (void)pickForSize:(int)b
 {
-    if (b != iosTouch_movePicked) [runTick selectionChanged];
+    if (b != iosTouch_movePicked || iosTouch_gaugePicked >= 0) [runTick selectionChanged];
     iosTouch_movePicked = iosTouch_Movable(b) ? b : -1;
+    iosTouch_gaugePicked = -1;
     [self refreshMoveRings];
     [self showMoveSize];
 }
@@ -8389,8 +8661,25 @@ static int iosTouch_MoveShows(int b)
         s->trayButton = -1;
         s->wheelSlot = -1;
         s->role = ROLE_IGNORED;
-        if ([self heldForMove] >= 0) continue;
+        if ([self heldForMove] >= 0 || [self heldGauge] >= 0) continue;
         const int b = [self movableAt:p];
+        // (off the buttons: one of the HUD's gauges, picked and dragged up
+        // or down; a double tap: back)
+        const int gauge = b < 0 ? [self gaugeAt:p] : -1;
+        if (gauge >= 0) {
+            [self pickGauge:gauge];
+            if (t.tapCount >= 2) {
+                [self setGauge:gauge dy:0.0f size:1.0f];
+                [self showMoveSize];
+                [moveThump impactOccurred];
+                continue;
+            }
+            s->role = ROLE_GAUGE;
+            s->button = gauge;
+            aGaugeFrom[gauge] = iosTouch_aGaugeDy[gauge];
+            [moveThump impactOccurred];
+            continue;
+        }
         if (b < 0) {
             [self pickForSize:-1];
             continue;
@@ -8424,6 +8713,7 @@ static int iosTouch_MoveShows(int b)
         ring.lineDashPattern = bPicked ? nil : @[ @4, @3 ];
     }
     [CATransaction commit];
+    [self placeGaugeBoxes];
 }
 
 // laid out again now, gently (a button back, or every one)
@@ -8453,6 +8743,15 @@ static int iosTouch_MoveShows(int b)
     [CATransaction setDisableActions:YES];
     [self placeMoved:s->button at:CGPointMake(aMoveFrom[s->button].x + s->last.x - s->origin.x, aMoveFrom[s->button].y + s->last.y - s->origin.y)];
     [CATransaction commit];
+}
+
+// a gauge being dragged follows the finger up and down (the game drawing
+// it there at once), as far as it may go; let go, it stays where it is
+- (void)dragGauge:(iosTouchSlot*)s
+{
+    const int k = s->button;
+    if (k < 0 || k >= IOSHUDGAUGE_COUNT) return;
+    [self setGauge:k dy:(float)(aGaugeFrom[k] + s->last.y - s->origin.y) size:iosTouch_aGaugeSize[k]];
 }
 
 // how many circles stand for the bar's ALL, RESET and DONE as a drop keeps
@@ -8542,10 +8841,11 @@ static int iosTouch_MoveShows(int b)
     moveBar.hidden = NO;
     [self bringSubviewToFront:moveBar];
     for (int i = 0; i < BTN_MOVE_COUNT; i++) [self bringSubviewToFront:aButtonViews[i]];
+    iosTouch_gaugePicked = -1;
     [self showMoveSize];
     [self setNeedsLayout];
     [self layoutIfNeeded];
-    [self refreshMoveRings];
+    [self refreshMoveRings]; // (the gauges' outlines shown too: -placeGaugeBoxes)
     [self refreshButtonLooks];
     [moveThump impactOccurred];
 }
@@ -8559,6 +8859,7 @@ static int iosTouch_MoveShows(int b)
     [self saveMoves];
     iosTouch_bMoving = 0;
     iosTouch_movePicked = -1;
+    iosTouch_gaugePicked = -1;
     for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
         iosTouchSlot* s = &iosTouch_aSlots[k];
         if (s->touch) s->role = ROLE_IGNORED;
@@ -8629,7 +8930,7 @@ static int iosTouch_MoveShows(int b)
     const BOOL bFired = bMoveResetFired;
     [self moveResetCancel];
     if (!bFired) {
-        [self showMoveToast:@"Hold RESET to put every button back"];
+        [self showMoveToast:@"Hold RESET to put every button and the HUD back"];
         [runTick selectionChanged];
     }
 }
@@ -8640,7 +8941,7 @@ static int iosTouch_MoveShows(int b)
     moveResetRing.hidden = YES;
     if (!iosTouch_bMoving) return;
     [self resetMoves];
-    [self showMoveToast:@"Buttons back where they started, at their normal size"];
+    [self showMoveToast:@"Buttons and HUD back where they started, at their normal size"];
     static UINotificationFeedbackGenerator* pDone = nil;
     if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
     [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
@@ -8655,11 +8956,18 @@ static int iosTouch_MoveShows(int b)
     memset(iosTouch_aMoveY, 0, sizeof(iosTouch_aMoveY));
     for (int i = 0; i < BTN_MOVE_COUNT; i++) iosTouch_aMoveSize[i] = 1.0f;
     iosTouch_movePicked = -1;
+    // (the HUD's gauges too)
+    iosTouch_gaugePicked = -1;
+    for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) {
+        iosTouch_aGaugeDx[k] = iosTouch_aGaugeDy[k] = 0.0f;
+        iosTouch_aGaugeSize[k] = 1.0f;
+        iosHudGauge_Set(k, 0.0f, 1.0f);
+    }
     [self refreshMoveRings];
     [self showMoveSize];
     for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
         iosTouchSlot* s = &iosTouch_aSlots[k];
-        if (s->touch && s->role == ROLE_MOVE) s->role = ROLE_IGNORED;
+        if (s->touch && (s->role == ROLE_MOVE || s->role == ROLE_GAUGE)) s->role = ROLE_IGNORED;
     }
     [self saveMoves];
     [self relayoutAnimated];
@@ -8677,7 +8985,13 @@ static int iosTouch_MoveShows(int b)
 {
     if (!moveSizeLabel) return;
     const int b = iosTouch_movePicked;
-    if (b >= 0) {
+    const int gauge = iosTouch_gaugePicked;
+    if (gauge >= 0) {
+        const float k = iosTouch_aGaugeSize[gauge];
+        moveSizeSlider.value = k;
+        moveSizeLabel.text = [NSString stringWithFormat:@"%s\n%d%%", iosTouch_aGaugeTitles[gauge], (int)lroundf(k * 100.0f)];
+    }
+    else if (b >= 0) {
         const float k = iosTouch_aMoveSize[b];
         moveSizeSlider.value = k;
         moveSizeLabel.text = [NSString stringWithFormat:@"%s\n%d%%", iosTouch_aMoveTitles[b], (int)lroundf(k * 100.0f)];
@@ -8687,8 +9001,8 @@ static int iosTouch_MoveShows(int b)
         if (k > 0.0f) moveSizeSlider.value = k;
         moveSizeLabel.text = k > 0.0f ? [NSString stringWithFormat:@"ALL\n%d%%", (int)lroundf(k * 100.0f)] : @"ALL\nMIXED";
     }
-    moveSizeLabel.textColor = b >= 0 ? IOSTouch_Gold(1.0) : [UIColor colorWithWhite:1.0 alpha:0.9];
-    const BOOL bAll = b < 0;
+    moveSizeLabel.textColor = (b >= 0 || gauge >= 0) ? IOSTouch_Gold(1.0) : [UIColor colorWithWhite:1.0 alpha:0.9];
+    const BOOL bAll = b < 0 && gauge < 0;
     moveAllButton.backgroundColor = bAll ? IOSTouch_Gold(0.45) : [UIColor colorWithWhite:1.0 alpha:0.1];
     moveAllButton.layer.borderColor = bAll ? IOSTouch_Gold(1.0).CGColor : [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
 }
@@ -8698,6 +9012,15 @@ static int iosTouch_MoveShows(int b)
 - (void)moveSizeChanged
 {
     const float k = IOSTouchLayout_StepSize(moveSizeSlider.value);
+    const int gauge = iosTouch_gaugePicked;
+    if (gauge >= 0) {
+        // (a gauge picked: its size, the game drawing it so at once)
+        if (k == iosTouch_aGaugeSize[gauge]) return;
+        [self setGauge:gauge dy:iosTouch_aGaugeDy[gauge] size:k];
+        [self showMoveSize];
+        [runTick selectionChanged];
+        return;
+    }
     const int b = iosTouch_movePicked;
     const float was = b >= 0 ? iosTouch_aMoveSize[b] : IOSTouchLayout_CommonSize(iosTouch_aMoveSize, NULL, BTN_MOVE_COUNT);
     if (k == was) return;

@@ -31,6 +31,9 @@
 
 #if defined(TARGET_IOS) || defined(TOUCHUI_ENABLED)
 #include "Platform/iOS/iosSafeArea.h" // Added
+#ifdef TARGET_IOS
+#include "Platform/iOS/iosHudGauges.h" // Added: the gauges moved, sized and faded (MOVE BUTTONS, BUTTONS' HUD)
+#endif
 #include <math.h>
 #include <string.h>
 #include "Win95/Window.h"
@@ -67,6 +70,10 @@ static const jkHudIosRing jkHud_iosRingLeft = { 59, 60, 3, 27.08, 33.57, 29.46, 
 static const jkHudIosRing jkHud_iosRingRight = { 61, 59, 2, 30.11, 30.62, 29.63, 160, 200 };
 static int jkHud_iosLeftExtraRows = 0;  // rows added under each gauge's art (they don't move it)
 static int jkHud_iosRightExtraRows = 0;
+// Added: where jkHud_Open puts each gauge (its normal place, at the HUD's
+// scale); on iOS jkHud_leftBlitX..rightBlitY are where it is drawn, moved
+// and sized as the player put it (jkHud_IosPlaceGauges)
+static int jkHud_iosHomeLeftY = 0, jkHud_iosHomeRightX = 0, jkHud_iosHomeRightY = 0;
 
 // Added: the right corner (ammo/force) gauge's rectangle in window points, so
 // the touch overlay can keep FIRE beside it and ALT above it (iosTouch.m
@@ -82,10 +89,12 @@ int jkHud_IosGetRightGaugeRectPt(float* pX0, float* pY0, float* pX1, float* pY1)
     tVBuffer* pGauge = *jkHud_pStatusRightBm->mipSurfaces;
     float sx = (float)Window_screenXSize / (float)Video_format.width;
     float sy = (float)Window_screenYSize / (float)Video_format.height;
-    *pX0 = (float)jkHud_rightBlitX * sx;
-    *pY0 = (float)jkHud_rightBlitY * sy;
-    *pX1 = (float)(jkHud_rightBlitX + HUD_SCALED(pGauge->format.width)) * sx;
-    *pY1 = (float)(jkHud_rightBlitY + HUD_SCALED(pGauge->format.height)) * sy;
+    // (its normal place: the buttons are laid out by it, wherever the player
+    // moved the gauge to)
+    *pX0 = (float)jkHud_iosHomeRightX * sx;
+    *pY0 = (float)jkHud_iosHomeRightY * sy;
+    *pX1 = (float)(jkHud_iosHomeRightX + HUD_SCALED(pGauge->format.width)) * sx;
+    *pY1 = (float)(jkHud_iosHomeRightY + HUD_SCALED(pGauge->format.height)) * sy;
     return 1;
 }
 
@@ -100,10 +109,10 @@ int jkHud_IosGetLeftGaugeRectPt(float* pX0, float* pY0, float* pX1, float* pY1)
     tVBuffer* pGauge = *jkHud_pStatusLeftBm->mipSurfaces;
     float sx = (float)Window_screenXSize / (float)Video_format.width;
     float sy = (float)Window_screenYSize / (float)Video_format.height;
-    *pX0 = (float)jkHud_leftBlitX * sx;
-    *pY0 = (float)jkHud_leftBlitY * sy;
-    *pX1 = (float)(jkHud_leftBlitX + HUD_SCALED(pGauge->format.width)) * sx;
-    *pY1 = (float)(jkHud_leftBlitY + HUD_SCALED(pGauge->format.height)) * sy;
+    *pX0 = 0.0f;
+    *pY0 = (float)jkHud_iosHomeLeftY * sy;
+    *pX1 = (float)HUD_SCALED(pGauge->format.width) * sx;
+    *pY1 = (float)(jkHud_iosHomeLeftY + HUD_SCALED(pGauge->format.height)) * sy;
     return 1;
 }
 
@@ -229,6 +238,103 @@ static int jkHud_IosCompleteGauge(stdBitmap* pBm, const jkHudIosRing* ring)
     stdDisplay_VBufferFree(pOld);
     return ring->extra;
 }
+
+#ifdef TARGET_IOS
+// Added: the "000"s drawn into the left gauge's art under the health and
+// shield numbers blanked in the art itself (black, as the digit cells are),
+// once, as it is loaded, so the bigger numbers drawn elsewhere
+// (JKHUD_IOS_DIGIT_SCALE) need no black blocks drawn over them each frame --
+// which, with the gauge faded (BUTTONS' HUD), would let them show through.
+// Returns 1 if done (the art as expected: 16-bit, big enough).
+static int jkHud_IosBlankBakedDigits(stdBitmap* pBm)
+{
+    if (!pBm || pBm->numMips < 1 || !pBm->mipSurfaces || !(pBm->palFmt & 1)) return 0;
+    tVBuffer* pVb = pBm->mipSurfaces[0];
+    if (!pVb || pVb->format.format.bpp != 16 || pVb->format.width < 23 + 15 || pVb->format.height < 43 + 7) return 0;
+    const uint16_t key = (uint16_t)pVb->transparent_color;
+    const uint16_t black = key == 0 ? 1 : 0; // (black, or as near as the key allows)
+    stdDisplay_VBufferLock(pVb);
+    uint16_t* pPx = (uint16_t*)pVb->surface_lock_alloc;
+    const int pitch = (int)(pVb->format.rowSize / 2);
+    if (pPx) {
+        static const int aBlock[2][2] = { { 23, 43 }, { 13, 35 } }; // (the shields', the health's: 15 x 7 each)
+        for (int b = 0; b < 2; b++) {
+            for (int y = aBlock[b][1]; y < aBlock[b][1] + 7; y++) {
+                for (int x = aBlock[b][0]; x < aBlock[b][0] + 15; x++) pPx[y * pitch + x] = black;
+            }
+        }
+    }
+    stdDisplay_VBufferUnlock(pVb);
+    if (!pPx) return 0;
+#ifdef SDL2_RENDER
+    std3D_PurgeBitmapRefs(pBm); // (its texture made again when next drawn)
+#endif
+    return 1;
+}
+static int jkHud_iosBakedDigitsBlank = 0;
+
+// Added: the gauges as MOVE BUTTONS' editor left them (iosHudGauges.c):
+// each one's size and where it is drawn, worked out once a frame from its
+// normal place (jkHud_Open's) in window points, as the editor does
+static flex_t jkHud_iosBaseScale = 1.0;      // (the HUD's own scale, jkPlayer_hudScale, while a frame is drawn)
+static flex_t jkHud_iosGaugeSize[2] = { 1.0, 1.0 };
+static int jkHud_iosUsing = -1;              // (the gauge being drawn: -1 none)
+
+static void jkHud_IosPlaceGauges(void)
+{
+    jkHud_iosBaseScale = jkPlayer_hudScale;
+    jkHud_iosUsing = -1;
+    jkHud_leftBlitX = 0;
+    jkHud_leftBlitY = jkHud_iosHomeLeftY;
+    jkHud_rightBlitX = jkHud_iosHomeRightX;
+    jkHud_rightBlitY = jkHud_iosHomeRightY;
+    jkHud_iosGaugeSize[0] = jkHud_iosGaugeSize[1] = 1.0;
+    if (!jkHud_pStatusLeftBm || !jkHud_pStatusRightBm || Video_format.width <= 0 || Video_format.height <= 0
+        || Window_screenXSize <= 0 || Window_screenYSize <= 0)
+        return;
+    const float sx = (float)Window_screenXSize / (float)Video_format.width;
+    const float sy = (float)Window_screenYSize / (float)Video_format.height;
+    for (int side = 0; side < 2; side++) {
+        const tVBuffer* pArt = side ? *jkHud_pStatusRightBm->mipSurfaces : *jkHud_pStatusLeftBm->mipSurfaces;
+        const int w = (int)pArt->format.width, h = (int)pArt->format.height;
+        const int homeX = side ? jkHud_iosHomeRightX : 0, homeY = side ? jkHud_iosHomeRightY : jkHud_iosHomeLeftY;
+        iosHudGaugeRect_t home = { homeX * sx, homeY * sy, (homeX + HUD_SCALED(w)) * sx, (homeY + HUD_SCALED(h)) * sy };
+        iosHudGaugeRect_t at;
+        const float size = iosHudGauge_StepSize(iosHudGauge_Size(side));
+        const float dy = iosHudGauge_Place(side, &home, size, iosHudGauge_Dy(side), iosHudGauge_Top(), &at);
+        const flex_t scale = jkHud_iosBaseScale * (flex_t)size;
+        // (the bottom where it was, moved; it grows up from there and from
+        // its screen edge)
+        const int bottom = homeY + HUD_SCALED(h) + (int)lroundf(dy / sy);
+        const int y = bottom - (int)((flex_t)h * scale);
+        jkHud_iosGaugeSize[side] = (flex_t)size;
+        if (side) {
+            jkHud_rightBlitX = Video_format.width - (int)((flex_t)w * scale);
+            jkHud_rightBlitY = y;
+        }
+        else {
+            jkHud_leftBlitY = y;
+        }
+    }
+}
+
+// What follows is drawn for this gauge (0 left, 1 right): at its size (the
+// HUD's scale times it, so everything placed with HUD_SCALED from the
+// gauge's corner moves and sizes with it) and at the HUD's strength; -1:
+// the HUD's own scale back, at full strength
+static void jkHud_IosUseGauge(int side)
+{
+    if (side == jkHud_iosUsing) return;
+    jkHud_iosUsing = side;
+    if (side < 0) {
+        jkPlayer_hudScale = jkHud_iosBaseScale;
+        std3D_IosSetUIAlpha(0xFF);
+        return;
+    }
+    jkPlayer_hudScale = jkHud_iosBaseScale * jkHud_iosGaugeSize[side ? 1 : 0];
+    std3D_IosSetUIAlpha((uint8_t)lroundf(iosHudGauge_StepOpacity(iosHudGauge_Opacity()) * 255.0f));
+}
+#endif // TARGET_IOS
 #endif
 
 //stdBitmap* jkHud_pTestbitmap = NULL;
@@ -352,6 +458,9 @@ int jkHud_Open()
     jkHud_iosRightExtraRows = jkHud_IosCompleteGauge(jkHud_pStatusRightBm, &jkHud_iosRingRight);
     stdPlatform_Printf("OpenJKDF2: gauge rings completed: left +%d rows, right +%d rows\n", jkHud_iosLeftExtraRows, jkHud_iosRightExtraRows);
 #endif
+#ifdef TARGET_IOS
+    jkHud_iosBakedDigitsBlank = jkHud_IosBlankBakedDigits(jkHud_pStatusLeftBm); // Added
+#endif
     jkHud_leftBlitX = 0;
     jkHud_leftBlitY = Video_format.height - HUD_SCALED((*jkHud_pStatusLeftBm->mipSurfaces)->format.height);
     v6 = *jkHud_pStatusRightBm->mipSurfaces;
@@ -372,6 +481,9 @@ int jkHud_Open()
         jkHud_leftBlitY = Video_format.height - HUD_SCALED((*jkHud_pStatusLeftBm->mipSurfaces)->format.height - jkHud_iosLeftExtraRows) - marginBottom;
         jkHud_rightBlitY = Video_format.height - HUD_SCALED(v6->format.height - jkHud_iosRightExtraRows) - marginBottom;
     }
+    jkHud_iosHomeLeftY = jkHud_leftBlitY;
+    jkHud_iosHomeRightX = jkHud_rightBlitX;
+    jkHud_iosHomeRightY = jkHud_rightBlitY;
 #endif
     for (v7 = 0; v7 < 5; v7++)
     {
@@ -1263,8 +1375,19 @@ void jkHud_DrawGPU()
     // The rendering for GPU is kind of inverted from how the original does it.
     // The original blits onto the left/right statuses, then blits those to the screen.
     // We have to blit the left/right status, then everything on top of it.
+#ifdef TARGET_IOS
+    // Added: each gauge where the player put it, at its size and the HUD's
+    // strength; what is drawn on it follows it (jkHud_IosUseGauge before
+    // each part, the HUD's own scale and full strength back after them)
+    jkHud_IosPlaceGauges();
+    jkHud_IosUseGauge(0);
+    std3D_DrawUIBitmap(jkHud_pStatusLeftBm, 0, jkHud_leftBlitX, jkHud_leftBlitY, NULL, jkPlayer_hudScale, 1);
+    jkHud_IosUseGauge(1);
+    std3D_DrawUIBitmap(jkHud_pStatusRightBm, 0, jkHud_rightBlitX, jkHud_rightBlitY, NULL, jkPlayer_hudScale, 1);
+#else
     std3D_DrawUIBitmap(jkHud_pStatusLeftBm, 0, jkHud_leftBlitX, jkHud_leftBlitY, NULL, jkPlayer_hudScale, 1);
     std3D_DrawUIBitmap(jkHud_pStatusRightBm, 0, jkHud_rightBlitX, jkHud_rightBlitY, NULL, jkPlayer_hudScale, 1);
+#endif
 
     if ( v4->type == SITH_THING_PLAYER && !(sithNet_isServer && jkGuiNetHost_bIsDedicated) )
     {
@@ -1352,6 +1475,9 @@ void jkHud_DrawGPU()
             v10 = SITHBIN_NUMBINS;
         }
         v11 = playerThingIdx;
+#ifdef TARGET_IOS
+        jkHud_IosUseGauge(0); // Added: the shields and health, on the left gauge
+#endif
         //if ( jkHud_blittedShieldIdx != v10 || jkHud_isSuper != playerThings[playerThingIdx].bHasSuperShields )
         {
             jkHud_blittedShieldIdx = v10;
@@ -1366,7 +1492,8 @@ void jkHud_DrawGPU()
             // drawn, or blanking one would cut into the other). Each 15x7
             // block is sized from its scaled edges: HUD_SCALED rounds down,
             // and its scaled size alone can come up short of the far edge.
-            {
+            // (not needed once they are blanked in the art: jkHud_IosBlankBakedDigits)
+            if (!jkHud_iosBakedDigitsBlank) {
                 rdRect rBaked = {jkHud_leftBlitX + HUD_SCALED(23), jkHud_leftBlitY + HUD_SCALED(43),
                                  HUD_SCALED(23 + 15) - HUD_SCALED(23) + 1, HUD_SCALED(43 + 7) - HUD_SCALED(43) + 1};
                 std3D_DrawUIClearedRectRGBA(0, 0, 0, 0xFF, &rBaked);
@@ -1425,6 +1552,9 @@ void jkHud_DrawGPU()
                 1);*/
             std3D_DrawUIBitmap(jkHud_pStHealthBm, (jkHud_pStHealthBm->numMips - 1) * (v15 - v13) / v15, jkHud_leftBlitX + HUD_SCALED(jkHud_pStHealthBm->xPos), jkHud_leftBlitY + HUD_SCALED(jkHud_pStHealthBm->yPos), NULL, jkPlayer_hudScale, 1);
         }
+#ifdef TARGET_IOS
+        jkHud_IosUseGauge(1); // Added: the ammo, on the right gauge
+#endif
         v18 = jkHud_GetWeaponAmmo(v4);
         //if ( jkHud_blittedAmmoAmt != v18 || jkHud_idk14 != playerThings[playerThingIdx].bHasSuperWeapon )
         {
@@ -1445,6 +1575,9 @@ void jkHud_DrawGPU()
             stdFont_DrawAsciiGPU(ammoFont, jkHud_rightBlitX + HUD_SCALED(13u), jkHud_rightBlitY + HUD_SCALED(19), 999, tmp, 0, jkPlayer_hudScale);
         }
     }
+#ifdef TARGET_IOS
+    jkHud_IosUseGauge(-1); // Added: the rest at the HUD's own scale, at full strength
+#endif
 
     // MoTS altered: Scope hud
     if (
