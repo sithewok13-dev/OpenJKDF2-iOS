@@ -5638,9 +5638,19 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
 
 // ICON: the one in use (iOS's alternate icon; none = the first) ringed gold,
 // the others a thin white edge
+// The icon in use: the last one iOS said OK to (remembered, since iOS can
+// keep reporting the old one until the phone restarts), else iOS's own.
+// nil = the app's first icon.
+static NSString* iosTouch_IconInUse(void)
+{
+    NSString* kept = [[NSUserDefaults standardUserDefaults] stringForKey:@"iosTouchIconChoice"];
+    if (kept) return kept.length ? kept : nil;
+    return [UIApplication sharedApplication].alternateIconName;
+}
+
 - (void)refreshIconThumbs
 {
-    NSString* cur = [UIApplication sharedApplication].alternateIconName;
+    NSString* cur = iosTouch_IconInUse();
     for (UIButton* b in iconThumbs) {
         NSString* name = iosTouch_aIconChoices[(NSUInteger)b.tag];
         const int bOn = cur ? [cur isEqualToString:name] : b.tag == 0;
@@ -5657,7 +5667,7 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     if (!iosTouch_aIconChoices || b.tag < 0 || (NSUInteger)b.tag >= iosTouch_aIconChoices.count) return;
     UIApplication* app = [UIApplication sharedApplication];
     NSString* want = b.tag == 0 ? nil : iosTouch_aIconChoices[(NSUInteger)b.tag];
-    NSString* cur = app.alternateIconName;
+    NSString* cur = iosTouch_IconInUse();
     if ((!want && !cur) || (want && cur && [want isEqualToString:cur])) return;
     static UISelectionFeedbackGenerator* pTick = nil;
     if (!pTick) pTick = [[UISelectionFeedbackGenerator alloc] init];
@@ -5667,6 +5677,9 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
             if (error) {
                 NSLog(@"iosTouch: icon %@ not set: %@", want ? want : @"(the app's)", error);
                 iosGame_ShowMessageInPlace("The icon couldn't be changed");
+            } else {
+                [[NSUserDefaults standardUserDefaults] setObject:want ? want : @"" forKey:@"iosTouchIconChoice"];
+                iosGame_ShowMessageInPlace("Icon change may need a phone restart to show");
             }
             [iosTouch_pOverlay refreshIconThumbs]; // (the overlay: this file isn't ARC)
         });
