@@ -60,28 +60,27 @@ everything on a phone.
     `jkDev.c`, `iosGame_*CheatSwitch*`). No invincibility row: sithewok's.
     JUMP, ACT and DUCK are plain (the old JUMP/ACT fly and noclip holds and
     the red labels are gone on iOS; Android's touchUi.c keeps its holds).
-  - MOVE BUTTONS (MOVE & SIZE in the tray's BUTTONS panel: the buttons only;
-    MOVE & SIZE in HUD's panel: the HUD's pieces only, the buttons dimmed to
-    0.2 and not picked, its ALL and RESET the HUD's; `iosTouch_bMoveHud`,
-    `startMovingHud:`, `resetMovesOfHud:`): the DOOM 3 port's, the shared
+  - MOVE BUTTONS (MOVE & SIZE in the tray's HUD panel: one editor for the
+    buttons and the HUD's pieces together): the DOOM 3 port's, the shared
     standard and C core in jk-files `docs/move-buttons/`
     (`src/Platform/iOS/IOSTouchLayout.c/.h`, unchanged; test
     `src/Platform/iOS/tests/IOSTouchLayoutTest.c` with JK's names). The game
     held (`IOSGAME_HOLD_MOVE`); every button in play (FIRE..VIEW, the items,
     SABER and POWERS too; CAMERA, CHEAT and VIEW if switched on) dragged on its
     own; tap = picked (gold ring), SIZE then sizes it alone; empty screen or
-    ALL = every button; 70-150%, 5% steps; double tap = that one back; RESET
+    ALL = every button (only the buttons, never the HUD's pieces: each of
+    those sized on its own, the owner's call); 70-150%, 5% steps; double tap = that one back; RESET
     held 0.5 s = all back; DONE. MENU moves too (its tray opens from its
     normal place). Kept per screen size (`iosTouchButtonOffsets_<w>x<h>`); the
     buttons round FIRE kept unswapped (CONTROLS SWAPPED mirrors them). Sizes:
     the view scaled, drawn at its normal radius inside, `.radius` the drawn
     size (touches, clearances); words whole on a line (`fitLabel:`, not the
     pictures). `applyMoves` runs after the layout, before the FPS label, the
-    top text and the stand-in places. The HUD's two corner gauges are in the
-    HUD's editor (outlines HEALTH, AMMO): only up and down, each against its
-    own screen edge (the art's straps end in a straight cut), never lower
-    than normal (the home bar), top on screen; SIZE 70-150%, ALL (every piece
-    the look shows), double tap, RESET. Kept beside the buttons (`iosTouchGaugeOffsets_<w>x<h>`,
+    top text and the stand-in places. The HUD's two corner gauges are in it
+    too (outlines HEALTH, AMMO): only up and down, each against its own
+    screen edge (the art's straps end in a straight cut), never lower than
+    normal (the home bar), top on screen; SIZE 70-150% (picked; ALL leaves
+    them), double tap, RESET. Kept beside the buttons (`iosTouchGaugeOffsets_<w>x<h>`,
     "LGAUGE:0,dy,size"). Plain C `src/Platform/iOS/iosHudGauges.c` (test
     `tests/IOSHudGaugesTest.c`) holds the moves, sizes and the HUD strength
     and places them (`iosHudGauge_Place`) for both the editor and `jkHud.c`
@@ -90,24 +89,31 @@ everything on a phone.
     so FIRE is laid out by it). AUTOPLAY and pad play draw them moved too.
     The HUD's pills (below) are its pieces in SPLIT and STRIP (outlines
     HEALTH, AMMO; STRIP's HUD): up and down only, the left and right against
-    their sides, STRIP's centred, never lower than normal; 70-150%, ALL,
-    double tap, RESET; kept with the gauges
+    their sides, STRIP's centred, never lower than normal; 70-150% (picked;
+    ALL leaves them), double tap, RESET; kept with the gauges
     ("LPILL", "RPILL", "CPILL"); FIRE's cluster laid out again when one is
     let go or sized.
-  - HUD (tray, beside BUTTONS; label the look, "HUD\nCLASSIC"; lit while its
+  - HUD (tray, after LOOK; label the look, "HUD\nCLASSIC"; lit while its
     panel is out): tap = a panel under the tray (the other ports' HUD panel:
     dark, rounded, 1.5 pt white border at 40%, 40 pt rows, the row's name
     78 pt at the left, chips radius 15, the chosen gold): LOOK SPLIT /
     STRIP / CLASSIC / NONE (default CLASSIC, `iosTouchHud` 0-3); FONT
     DIGITAL / MODERN (SPLIT and STRIP only, `iosTouchHudFont` 0/1); HUD,
-    the HUD's opacity slider (`iosTouchHudOpacity`, moved here from
-    BUTTONS; not for NONE); MOVE & SIZE (not for NONE; styled as BUTTONS'):
-    the panel and tray closed, MOVE BUTTONS' editor with the HUD's pieces
-    only (the owner's ask: HUD things in HUD's panel). A chip applies at once
-    (a light haptic); a row's name = its default (toast, haptic); HUD held
-    0.45 s (ring) = all back (classic, digital, 100%, the HUD's pieces in
-    their places and sizes), a toast, a success haptic, the panel closed.
-    Opening it closes BUTTONS' panel and back. CLASSIC is the game's dials.
+    the HUD's opacity slider (`iosTouchHudOpacity`; not for NONE); then the
+    touch buttons' rows (the tray's BUTTONS merged in, the owner's call:
+    one panel for the HUD and the buttons): BUTTONS, the buttons' opacity
+    slider (`iosTouchOpacity`, below); MOVE & SIZE (closes the panel and the
+    tray, opens MOVE BUTTONS' editor); ICON (below). Hidden rows close up;
+    the panel's rows are in a scroll view (`IOSTouchPanelScroll`: a slider's
+    drag is never taken over by the scroll), and where the panel, 6 rows at
+    most (248 pt), would pass the safe bottom it stops there and scrolls
+    (an iPhone SE with a two-row tray). A chip applies at once (a light
+    haptic); a row's name = its default (LOOK, FONT, HUD, BUTTONS; ICON's =
+    the first icon; MOVE & SIZE has no name: the editor's RESET); HUD held
+    0.45 s (ring) = everything back (classic, digital, both opacities 100%,
+    every button and HUD piece in its normal place and size for this screen
+    size; the icon left alone), a toast, a success haptic, the panel
+    closed. CLASSIC is the game's dials.
     SPLIT: two pills bottom left and right (the approved mockups, "5"),
     40 pt high on a 393 pt screen (0.8-1.25x with the height), 16.3 pt over
     the bottom (8 with no home indicator), 2.4 pt inside the HUD frame the
@@ -222,24 +228,23 @@ everything on a phone.
   - Move stick where the left thumb lands; drag elsewhere to look.
   - QUICK SAVE / QUICK LOAD: a 0.3 s hold with a ring. Sliding off cancels; QUICK
     SAVE wins a tie.
-  - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, BUTTONS, HUD,
-    FPS, AUTOPLAY, keyboard.
-  - BUTTONS (tray; replaces OPACITY and MOVE BUTTONS): tap = a panel under the
-    tray (lit while out; a touch off it closes it) with two rows: OPACITY, a
-    slider 20% to 100% in 5% steps, live, saved on lift (`iosTouchOpacity`,
-    default 100%), its value at the right; MOVE & SIZE, which closes the
-    panel and the tray and opens MOVE BUTTONS' editor, the buttons only (Jedi Knight: the HUD's
-    opacity is in the tray's HUD panel, drawn by the game at that strength:
-    `std3D_IosSetUIAlpha`, the UI's vertex colour premultiplied, and the
-    pills likewise; its places in HUD's MOVE & SIZE). Hold 0.45 s (ring) =
-    OPACITY 100% and every button in its normal place and size (RESET's, this screen size), a
-    toast and a success haptic, the panel closed. Every control in play follows
-    OPACITY; the tray, its rows and the wheels stay at full.
-  - ICON (the BUTTONS panel's third row, only when the app has two or more
+  - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, HUD (its
+    panel has the buttons' opacity, MOVE & SIZE and ICON too), FPS,
+    AUTOPLAY, keyboard.
+  - BUTTONS (a row of the tray's HUD panel; the BUTTONS tray button, which
+    replaced OPACITY and MOVE BUTTONS, is gone, merged into HUD's panel):
+    the buttons' opacity, a slider 20% to 100% in 5% steps, live, saved on
+    lift (`iosTouchOpacity`, default 100%), its value at the right (Jedi
+    Knight: the HUD's opacity is the panel's HUD row, drawn by the game at
+    that strength: `std3D_IosSetUIAlpha`, the UI's vertex colour
+    premultiplied, and the pills likewise). Every control in play follows
+    it; the tray, its rows and the wheels stay at full. HUD held puts it
+    back with everything else.
+  - ICON (the HUD panel's last row, only when the app has two or more
     icons; the owner's standard for every port): the app's icons as small
     pictures, the one in use ringed gold; a tap = that icon on the home screen
     (`setAlternateIconName`, iOS's own notice); ICON's name = the first (the
-    default); BUTTONS held leaves the icon alone. The icons are PNGs in
+    default); HUD held leaves the icon alone. The icons are PNGs in
     `packaging/ios/icons/jk/` and `.../mots/`, named in the row's order
     (`1-red.png`...; the first is the app's icon); `packaging/ios/icon_choices.sh`
     makes the asset catalog (actool), the icon keys, `SWIconChoices` and
