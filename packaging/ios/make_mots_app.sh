@@ -5,7 +5,7 @@
 #
 # Both apps run the same engine binary. The copy gets its own name (OpenMoTS,
 # upstream's name for its Android MotS launcher), its own icon
-# (packaging/mots_icon-256.png) and its own bundle ID (the Jedi Knight one plus
+# (packaging/ios/icons/mots/) and its own bundle ID (the Jedi Knight one plus
 # ".mots"). The bundle ID gives it a sandbox of its own: its own folder in the
 # Files app, saves and settings. OpenJKDF2Game = mots in its Info.plist starts
 # the engine as -motsCompat does (src/Platform/iOS/iosApp.m), and the engine
@@ -57,8 +57,12 @@ if [ "$GAME" != mots ] || [ "$NEW_ID" != "$MOTS_ID" ]; then
     exit 1
 fi
 
-ICON=$(plutil -extract CFBundleIconFile raw -o - "$PLIST")
-cp "$ROOT/packaging/mots_icon-256.png" "$DST/$ICON"
+# MotS's own icon (and its choices, once it has more than one), in place of
+# Jedi Knight's
+MINOS=$(plutil -extract MinimumOSVersion raw -o - "$PLIST")
+ICONWORK=$(mktemp -d)
+sh "$ROOT/packaging/ios/icon_choices.sh" "$ROOT/packaging/ios/icons/mots" "$DST" "$ICONWORK/icons" "$MINOS"
+rm -rf "$ICONWORK"
 
 if [ -n "$IOS_MOTS_PROVISIONING_PROFILE" ]; then
     cp "$IOS_MOTS_PROVISIONING_PROFILE" "$DST/embedded.mobileprovision"

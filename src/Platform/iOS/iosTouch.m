@@ -500,7 +500,15 @@ enum { IOSTOUCH_CHIP_CARD_R = 0, IOSTOUCH_CHIP_CARD_L, // (the hand cards: a tap
 #define IOSTOUCH_OPACITY_STEP 0.05
 #define IOSTOUCH_OPACITY_W 300.0
 #define IOSTOUCH_OPACITY_ROW_H 40.0
-#define IOSTOUCH_OPACITY_H (2 * IOSTOUCH_OPACITY_ROW_H + 8.0)
+// ICON, a third row when the app has icons to pick (its Info.plist's
+// SWIconChoices, two or more names, the first the app's own icon:
+// packaging/ios/icon_choices.sh; none: no row, the panel two rows): a small
+// picture of each icon (IconChoice-<name>.png), the one in use ringed gold; a
+// tap makes it the home screen's icon (iOS says so in its own notice); ICON's
+// name tapped = the first, the default. BUTTONS held leaves the icon alone.
+static NSArray<NSString*>* iosTouch_aIconChoices;
+#define IOSTOUCH_OPACITY_H ((iosTouch_aIconChoices ? 3 : 2) * IOSTOUCH_OPACITY_ROW_H + 8.0)
+#define IOSTOUCH_ICON_THUMB 34.0
 // The tray's LEVEL in cheat mode (in multiplayer only for a co-op host who
 // may pick the level): a tap opens the list of the episode's levels
 // (iosGame_LevelRowInfo; Jedi Knight's light and dark paths a row each, Mysteries of the Sith's secret level a last one when the files have it), the game held still while it is open (single player); a level tapped loads, its X or a tap off it closes it. The list
@@ -1865,7 +1873,8 @@ typedef struct {
     UIView* opacityBack;       // BUTTONS' panel under the tray: its backing...
     UISlider* opacitySlider;   // ...OPACITY's slider, its value...
     UILabel* opacityValue;
-    UIButton* moveSizeButton;  // ...and MOVE & SIZE (the editor)
+    UIButton* moveSizeButton;  // ...MOVE & SIZE (the editor)...
+    NSMutableArray<UIButton*>* iconThumbs; // ...and ICON's pictures (only with icons to pick)
     CAShapeLayer* runTrayChevrons; // the tray's RUN: the run marker's "^^"
     // The level list (the tray's LEVEL, in cheat mode): made the first time
     // it opens -- the game dimmed behind a card, its title, X and the rows
@@ -1993,6 +2002,9 @@ typedef struct {
 - (void)resetMoves;
 - (void)moveSizeTapped;
 - (void)buttonsBackToNormal;
+- (void)iconChoiceTapped:(UIButton*)b;
+- (void)iconNameTapped;
+- (void)refreshIconThumbs;
 - (void)stopMoving;
 - (void)applyMoves;
 - (void)makeMoveBar;
@@ -2671,6 +2683,12 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
         }
         // BUTTONS' panel: OPACITY (its name, the slider, its value), then
         // MOVE & SIZE, a row each
+        {
+            // (ICON's choices: two or more, and iOS able to change the icon)
+            NSArray* a = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"SWIconChoices"];
+            if ([a isKindOfClass:[NSArray class]] && a.count >= 2 && [UIApplication sharedApplication].supportsAlternateIcons)
+                iosTouch_aIconChoices = a;
+        }
         opacityBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_OPACITY_W, IOSTOUCH_OPACITY_H)];
         opacityBack.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
         opacityBack.layer.cornerRadius = 16.0;
@@ -2700,6 +2718,39 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             moveSizeButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
             [moveSizeButton addTarget:self action:@selector(moveSizeTapped) forControlEvents:UIControlEventTouchUpInside];
             [opacityBack addSubview:moveSizeButton];
+            if (iosTouch_aIconChoices) {
+                // ICON: its name (a tap: the default icon), then the pictures
+                const CGFloat y = pad + 2 * row;
+                UIButton* iconName = [UIButton buttonWithType:UIButtonTypeCustom];
+                iconName.frame = CGRectMake(12, y, 70, row);
+                [iconName setTitle:@"ICON" forState:UIControlStateNormal];
+                iconName.titleLabel.font = [UIFont boldSystemFontOfSize:12.0];
+                iconName.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+                [iconName setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.85] forState:UIControlStateNormal];
+                [iconName addTarget:self action:@selector(iconNameTapped) forControlEvents:UIControlEventTouchUpInside];
+                [opacityBack addSubview:iconName];
+                const NSUInteger n = iosTouch_aIconChoices.count;
+                const CGFloat x0 = 86, avail = w - x0 - 12, gap = 6.0;
+                const CGFloat t = floor(MIN(IOSTOUCH_ICON_THUMB, (avail - gap * (n - 1)) / n));
+                const CGFloat step = n > 1 ? MIN(t + 2 * gap, (avail - t) / (n - 1)) : 0;
+                iconThumbs = [NSMutableArray array];
+                for (NSUInteger i = 0; i < n; i++) {
+                    UIButton* b = [UIButton buttonWithType:UIButtonTypeCustom];
+                    b.frame = CGRectMake(round(x0 + i * step), round(y + (row - t) * 0.5), t, t);
+                    NSString* path = [[NSBundle mainBundle] pathForResource:[@"IconChoice-" stringByAppendingString:iosTouch_aIconChoices[i]] ofType:@"png"];
+                    UIImage* img = path ? [UIImage imageWithContentsOfFile:path] : nil;
+                    if (img) [b setImage:img forState:UIControlStateNormal];
+                    else b.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.2];
+                    b.imageView.contentMode = UIViewContentModeScaleAspectFill;
+                    b.layer.cornerRadius = t * 0.225;
+                    b.layer.masksToBounds = YES;
+                    b.tag = (NSInteger)i;
+                    [b addTarget:self action:@selector(iconChoiceTapped:) forControlEvents:UIControlEventTouchUpInside];
+                    [opacityBack addSubview:b];
+                    [iconThumbs addObject:b];
+                }
+                [self refreshIconThumbs];
+            }
             opacitySlider = [[UISlider alloc] initWithFrame:CGRectMake(86, pad + 5, w - 86 - 12 - 44 - 8, 30)];
         }
         opacitySlider.minimumValue = IOSTOUCH_OPACITY_MIN;
@@ -5142,6 +5193,7 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     for (int i = BTN_CAMOPT_FIRST; i <= BTN_CAMOPT_LAST; i++) aButtonViews[i].hidden = !iosTouch_bKindsOpen;
     opacityBack.hidden = row != IOSTOUCH_ROW_OPACITY;
     opacitySlider.value = iosTouch_opacity;
+    if (row == IOSTOUCH_ROW_OPACITY) [self refreshIconThumbs];
     [self placeVersionLabel];
     [self releaseOptTouches];
     [self refreshGyroLabels];
@@ -5581,6 +5633,50 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     [self setOptRow:IOSTOUCH_ROW_NONE];
     [self setTrayOpen:0];
     [self startMoving];
+}
+
+// ICON: the one in use (iOS's alternate icon; none = the first) ringed gold,
+// the others a thin white edge
+- (void)refreshIconThumbs
+{
+    NSString* cur = [UIApplication sharedApplication].alternateIconName;
+    for (UIButton* b in iconThumbs) {
+        NSString* name = iosTouch_aIconChoices[(NSUInteger)b.tag];
+        const int bOn = cur ? [cur isEqualToString:name] : b.tag == 0;
+        b.layer.borderWidth = bOn ? 2.5 : 1.0;
+        b.layer.borderColor = bOn ? [UIColor colorWithRed:1.0 green:0.75 blue:0.24 alpha:1.0].CGColor
+                                  : [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+    }
+}
+
+// ICON's picture tapped: that icon on the home screen (the first: the app's
+// own), a light haptic; iOS shows its notice. Nothing if it's the one in use.
+- (void)iconChoiceTapped:(UIButton*)b
+{
+    if (!iosTouch_aIconChoices || b.tag < 0 || (NSUInteger)b.tag >= iosTouch_aIconChoices.count) return;
+    UIApplication* app = [UIApplication sharedApplication];
+    NSString* want = b.tag == 0 ? nil : iosTouch_aIconChoices[(NSUInteger)b.tag];
+    NSString* cur = app.alternateIconName;
+    if ((!want && !cur) || (want && cur && [want isEqualToString:cur])) return;
+    static UISelectionFeedbackGenerator* pTick = nil;
+    if (!pTick) pTick = [[UISelectionFeedbackGenerator alloc] init];
+    [pTick selectionChanged];
+    __weak IOSTouchOverlay* weakSelf = self;
+    [app setAlternateIconName:want completionHandler:^(NSError* error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (error) {
+                NSLog(@"iosTouch: icon %@ not set: %@", want ? want : @"(the app's)", error);
+                iosGame_ShowMessageInPlace("The icon couldn't be changed");
+            }
+            [weakSelf refreshIconThumbs];
+        });
+    }];
+}
+
+// ICON's name tapped: back to the default icon (the first)
+- (void)iconNameTapped
+{
+    if (iconThumbs.count) [self iconChoiceTapped:iconThumbs[0]];
 }
 
 // BUTTONS held: full strength and every button where the layout puts it, at

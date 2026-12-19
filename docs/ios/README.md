@@ -341,6 +341,7 @@ screen, the camera cutout and the HUD.
                              [PHOTO] [SELFIES] [FREEZE] (CAMERA held in the tray)
                              [OPACITY ==o==== 100%]    (BUTTONS tapped in the tray)
                              [   MOVE & SIZE      ]
+                             [ICON  (R)(B)(G)(P)(Y)]   (Jedi Knight: its icon)
                                                        POWERS (small)
       (^^)  run marker                              JUMP   FORCE
        |                                     ACT
@@ -458,6 +459,10 @@ not a button. OpenMoTS shows its own the same way.
     20%, so MENU never disappears.
   - **MOVE & SIZE:** closes the tray and lets you drag and resize the
     buttons (a bar under the top row: SIZE, ALL, RESET, DONE).
+  - **ICON** (Jedi Knight): the app's home-screen icon, five saber
+    colours (red is the default). Tap one and the icon changes; iOS shows a
+    notice saying so. Tap the word ICON to go back to red. Holding BUTTONS
+    doesn't change the icon. OpenMoTS has one icon for now, so no ICON row.
 
   Tap BUTTONS again to close the panel. Any other touch closes it too,
   including one on another tray button, which then does its own thing; a

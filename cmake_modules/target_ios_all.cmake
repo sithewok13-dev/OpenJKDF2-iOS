@@ -143,7 +143,9 @@ macro(postcompile_ios)
         COMMAND mkdir -p ${BUNDLE}/Frameworks
         COMMAND cp ${CMAKE_CURRENT_BINARY_DIR}/${BIN_NAME} ${BUNDLE}/${BIN_NAME}
         COMMAND cp ${CMAKE_CURRENT_BINARY_DIR}/Info.plist ${BUNDLE}/Info.plist
-        COMMAND cp ${PROJECT_SOURCE_DIR}/packaging/icon-256.png ${BUNDLE}/AppIcon.png
+        # The icon, and the ones a player can pick (BUTTONS > ICON): actool, the
+        # icon keys into Info.plist, the row's list and pictures (icon_choices.sh)
+        COMMAND sh ${PROJECT_SOURCE_DIR}/packaging/ios/icon_choices.sh ${PROJECT_SOURCE_DIR}/packaging/ios/icons/jk ${BUNDLE} ${CMAKE_CURRENT_BINARY_DIR}/icons ${CMAKE_OSX_DEPLOYMENT_TARGET}
         # The CAMERA button's burst tick (iosTouch.m); made for this port
         COMMAND cp ${PROJECT_SOURCE_DIR}/packaging/ios/burst_tick.wav ${BUNDLE}/burst_tick.wav
         # (no recordings of the Emperor: cheat mode plays the player's own, see iosCheatLaugh.h; a build of
