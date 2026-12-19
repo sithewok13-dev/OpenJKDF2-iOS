@@ -7,7 +7,8 @@
 # <choices dir> holds the icons as square PNGs, in the order the row shows
 # them, by name: 1-red.png, 2-blue.png... The first is the app's icon
 # (AppIcon); each other one becomes an alternate icon (AppIcon-<name>, e.g.
-# AppIcon-blue). Any size: each is made 1024 x 1024. With no PNGs there, the
+# AppIcon-blue). Any square size (1024 px is best): each is made in the
+# sizes iPhones and iPads show. With no PNGs there, the
 # asset catalog's own AppIcon is the icon and there are no choices.
 # [asset catalog] is copied in first, so its other assets still go in (a port
 # with one of its own: launch colour...); an AppIcon made from the choices
@@ -35,9 +36,18 @@ if [ -d "$CHOICES" ]; then
         if [ $n -eq 0 ]; then name=AppIcon; else name=AppIcon-$stem; ALT_FLAGS="$ALT_FLAGS --alternate-app-icon $name"; fi
         set_dir="$WORK/Icons.xcassets/$name.appiconset"
         rm -rf "$set_dir"; mkdir -p "$set_dir"
-        sips -s format png -z 1024 1024 "$CHOICES/$f" --out "$set_dir/icon.png" >/dev/null
-        printf '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}\n' > "$set_dir/Contents.json"
-        sips -z 180 180 "$set_dir/icon.png" --out "$WORK/IconChoice-$name.png" >/dev/null
+        # (the sizes a phone or iPad shows, not the App Store's 1024 px one:
+        # actool keeps that one uncompressed, 4 MB an icon)
+        json=
+        for e in iphone:20:2 iphone:20:3 iphone:29:2 iphone:29:3 iphone:40:2 iphone:40:3 iphone:60:2 iphone:60:3 \
+                 ipad:20:1 ipad:20:2 ipad:29:1 ipad:29:2 ipad:40:1 ipad:40:2 ipad:76:1 ipad:76:2 ipad:83.5:2; do
+            idiom=${e%%:*}; rest=${e#*:}; pt=${rest%%:*}; sc=${rest#*:}
+            px=$(awk "BEGIN{print int($pt*$sc+0.5)}")
+            [ -f "$set_dir/$px.png" ] || sips -s format png -z "$px" "$px" "$CHOICES/$f" --out "$set_dir/$px.png" >/dev/null
+            json="$json${json:+,}{\"filename\":\"$px.png\",\"idiom\":\"$idiom\",\"scale\":\"${sc}x\",\"size\":\"${pt}x${pt}\"}"
+        done
+        printf '{"images":[%s],"info":{"author":"xcode","version":1}}\n' "$json" > "$set_dir/Contents.json"
+        cp "$set_dir/180.png" "$WORK/IconChoice-$name.png"
         NAMES="$NAMES $name"
         n=$((n + 1))
     done
