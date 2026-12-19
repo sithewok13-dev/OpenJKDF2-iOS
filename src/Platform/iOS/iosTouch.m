@@ -2024,6 +2024,7 @@ typedef struct {
 - (void)placeCheatMenu;
 - (void)refreshCheatMenu;
 @end
+static IOSTouchOverlay* iosTouch_pOverlay; // (defined below, with the C entry points)
 
 // CHEAT's picture: the Sith emblem, as drawn from the owner's picture of it:
 // the outer hexagon (broken at each side's middle), six spokes from a round
@@ -2687,7 +2688,7 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             // (ICON's choices: two or more, and iOS able to change the icon)
             NSArray* a = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"SWIconChoices"];
             if ([a isKindOfClass:[NSArray class]] && a.count >= 2 && [UIApplication sharedApplication].supportsAlternateIcons)
-                iosTouch_aIconChoices = a;
+                iosTouch_aIconChoices = [a retain];
         }
         opacityBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_OPACITY_W, IOSTOUCH_OPACITY_H)];
         opacityBack.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
@@ -2733,7 +2734,7 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
                 const CGFloat x0 = 86, avail = w - x0 - 12, gap = 6.0;
                 const CGFloat t = floor(MIN(IOSTOUCH_ICON_THUMB, (avail - gap * (n - 1)) / n));
                 const CGFloat step = n > 1 ? MIN(t + 2 * gap, (avail - t) / (n - 1)) : 0;
-                iconThumbs = [NSMutableArray array];
+                iconThumbs = [[NSMutableArray alloc] init];
                 for (NSUInteger i = 0; i < n; i++) {
                     UIButton* b = [UIButton buttonWithType:UIButtonTypeCustom];
                     b.frame = CGRectMake(round(x0 + i * step), round(y + (row - t) * 0.5), t, t);
@@ -5661,14 +5662,13 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     static UISelectionFeedbackGenerator* pTick = nil;
     if (!pTick) pTick = [[UISelectionFeedbackGenerator alloc] init];
     [pTick selectionChanged];
-    __weak IOSTouchOverlay* weakSelf = self;
     [app setAlternateIconName:want completionHandler:^(NSError* error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             if (error) {
                 NSLog(@"iosTouch: icon %@ not set: %@", want ? want : @"(the app's)", error);
                 iosGame_ShowMessageInPlace("The icon couldn't be changed");
             }
-            [weakSelf refreshIconThumbs];
+            [iosTouch_pOverlay refreshIconThumbs]; // (the overlay: this file isn't ARC)
         });
     }];
 }
