@@ -48,6 +48,10 @@ int iosSaber_ColourByKey(const char* key);  // -1 if none
 // (the game's own: the game's colour the player's blade has now, if it is one
 // of them; else grey), in the look
 void iosSaber_ColourRGB(int id, unsigned char* pR, unsigned char* pG, unsigned char* pB);
+// The same for SABER's picture: the game's own colour, while its blade isn't
+// known yet (the saber not loaded: before it is first equipped), the game's
+// yellow, Kyle's, rather than ORIGINAL's grey swatch
+void iosSaber_IconRGB(int id, unsigned char* pR, unsigned char* pG, unsigned char* pB);
 
 // ---- the look (see above), remembered by the platform by its name
 enum { IOSSABER_LOOK_CLASSIC = 0, IOSSABER_LOOK_REFORGED, IOSSABER_NUM_LOOKS };

@@ -1016,10 +1016,11 @@ static CGFloat iosTouch_SizeOf(int b)
     return iosTouch_Movable(b) ? (CGFloat)iosTouch_aMoveSize[b] : 1.0;
 }
 
-// its normal radius (what its view is drawn at, inside its scale)
+// its normal radius (what its view is drawn at, inside its scale; before
+// MOVE BUTTONS has kept it, as the overlay is made, the button's own)
 static CGFloat iosTouch_BaseRadius(int b)
 {
-    return iosTouch_Movable(b) ? (CGFloat)iosTouch_aBaseRadius[b] : iosTouch_aButtons[b].radius;
+    return iosTouch_Movable(b) && iosTouch_aBaseRadius[b] > 0.0f ? (CGFloat)iosTouch_aBaseRadius[b] : iosTouch_aButtons[b].radius;
 }
 
 // one of the buttons round FIRE (mirrored with the controls SWAPPED: their moves too)
@@ -1861,6 +1862,8 @@ typedef struct {
     CALayer* saberIcon;
     iosSaberWheelIcon saberIconShown;
     int bSaberIconSet, saberIconLook;
+    CGFloat saberIconR;     // (the radius it was drawn at)
+    unsigned saberIconRGB;  // (its blades' colours as drawn: the game's own one is only known once the saber is)
     int saberIconDraws;     // (how many times it was drawn: the rig's)
     UILabel* aSaberChips[IOSTOUCH_NUM_CHIPS]; // the saber wheel's parts beside the ring
     UILabel* aSwitchName[IOSTOUCH_NUM_CHIPS]; // a switch's name, track and knob (FILM, AUTO, THROW, SAME COLOUR, SAME HILT)
@@ -2300,7 +2303,7 @@ static CALayer* IOSTouch_MakeSaberIcon(CGFloat r, const iosSaberWheelIcon* ic)
                 }
                 else if (bLit) {
                     unsigned char cr, cg, cb;
-                    iosSaber_ColourRGB(q->colour, &cr, &cg, &cb);
+                    iosSaber_IconRGB(q->colour, &cr, &cg, &cb);
                     UIColor* col = [UIColor colorWithRed:cr / 255.0 green:cg / 255.0 blue:cb / 255.0 alpha:1.0];
                     s.path = IOSTouch_SaberIconLine(r, q).CGPath;
                     s.lineCap = kCALineCapRound;
@@ -5234,14 +5237,33 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     iosSaberWheelIcon ic;
     iosSaberWheel_GetIcon(&ic);
     const int look = iosSaber_GetLook();
-    if (saberIcon && bSaberIconSet && look == saberIconLook && !memcmp(&ic, &saberIconShown, sizeof(ic))) return;
+    // (drawn again when the radius or a blade's colour changes too: the first
+    // picture was made as the overlay was, before its radius was kept, at
+    // none -- an empty button until the saber's look changed, the owner's
+    // "empty until I equip it" -- and the game's own colour, GAME, only
+    // becomes the blade's real one once the saber is loaded; until then
+    // GAME's own swatch)
+    const CGFloat r = iosTouch_BaseRadius(BTN_SABER);
+    unsigned rgb = 2166136261u;
+    for (int h = 0; h < IOSSABER_NUM_HANDS; h++) {
+        for (int b = 0; b < 2; b++) {
+            unsigned char cr, cg, cb;
+            iosSaber_IconRGB(ic.aHand[h].aColour[b], &cr, &cg, &cb);
+            rgb = (rgb ^ (unsigned)((cr << 16) | (cg << 8) | cb)) * 16777619u;
+        }
+    }
+    if (saberIcon && bSaberIconSet && look == saberIconLook && r == saberIconR && rgb == saberIconRGB
+        && !memcmp(&ic, &saberIconShown, sizeof(ic)))
+        return;
     saberIconShown = ic;
     saberIconLook = look;
+    saberIconR = r;
+    saberIconRGB = rgb;
     bSaberIconSet = 1;
     saberIconDraws++;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    CALayer* L = IOSTouch_MakeSaberIcon(iosTouch_BaseRadius(BTN_SABER), &ic); // (drawn at the normal size: MOVE BUTTONS' size scales the button)
+    CALayer* L = IOSTouch_MakeSaberIcon(r, &ic); // (drawn at the normal size: MOVE BUTTONS' size scales the button)
     if (saberIcon) [saberIcon removeFromSuperlayer];
     [aButtonViews[BTN_SABER].layer insertSublayer:L below:saberRing];
     saberIcon = L;

@@ -248,6 +248,19 @@ void iosSaber_ColourRGB(int id, unsigned char* pR, unsigned char* pG, unsigned c
     *pB = c[2];
 }
 
+void iosSaber_IconRGB(int id, unsigned char* pR, unsigned char* pG, unsigned char* pB)
+{
+    if (id < 0 || id >= IOSSABER_NUM_COLOURS) id = IOSSABER_COLOUR_GAME;
+    if (id == IOSSABER_COLOUR_GAME && !iosSaber_GameSwatch()) {
+        static const unsigned char yellow[3] = { 255, 230, 40 }; // (saberyellow1's swatch)
+        *pR = yellow[0];
+        *pG = yellow[1];
+        *pB = yellow[2];
+        return;
+    }
+    iosSaber_ColourRGB(id, pR, pG, pB);
+}
+
 // ------------------------------------------------------------ the styles
 
 // A style: its sabers, one per hand. (What each saber is, its hilt and
