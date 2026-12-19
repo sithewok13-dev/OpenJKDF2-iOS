@@ -675,7 +675,7 @@ int iosGame_GetHud(iosGameHud* pHud)
     int bFull = 0;
     float mana = iosGame_GetForceMana(&bFull);
     pHud->mana = mana < 0.0f ? 0.0f : mana;
-    pHud->bSurge = pPlayer->actorParams.pPlayer->bHasForceSurge ? 1 : 0;
+    pHud->bSurge = (pPlayer->playerInfo && pPlayer->playerInfo->bHasForceSurge) ? 1 : 0;
     return 1;
 }
 
