@@ -275,7 +275,22 @@ extern unsigned int jkHud_IosDialFrames(void);
 // shadow, so it reads over the liquid, its flash and any wall; a count too
 // wide for that across IOSTOUCH_BACTA_NUM_ROOM (edges and all: two figures,
 // a mod's) smaller
-#define IOSTOUCH_ITEM_PT 1.6
+// Every top-row button is the same round (radius 22 pt, times its MOVE &
+// SIZE size), and the pictures standing alone on theirs (LIGHT, IR, BACTA,
+// CHEAT's emblem) all fill it alike: the picture's longest side
+// IOSTOUCH_PIC_SHARE of the radius, so it reaches the inside of the hold's
+// ring (r - 2.5, 3 pt wide: 18 pt on a 22 pt round) and no further (the
+// owner's ask: uniform buttons). The items' longest sides, measured on the game's own
+// pictures as made (edge and all, in the icons' grid units: iosItemIcons
+// only makes the game's own), give each its points per grid unit
+// (IOSTOUCH_ITEM_PT was 1.6 for all three: 34, 33.6 and 32.8 pt across).
+#define IOSTOUCH_PIC_SHARE 1.64
+static const float iosTouch_aItemLongest[3] = { 21.25f, 21.0f, 20.5f }; // (LIGHT, IR, BACTA: IOSITEMICONS_LIGHT..)
+static CGFloat iosTouch_ItemPt(int item, CGFloat r)
+{
+    return IOSTOUCH_PIC_SHARE * r / iosTouch_aItemLongest[item < 0 || item > 2 ? 0 : item];
+}
+#define IOSTOUCH_ITEM_PT_MAX (IOSTOUCH_PIC_SHARE * 22.0 / 20.5) // (1.76) // (the biggest of them, BACTA's: the pictures made at it)
 #define IOSTOUCH_BACTA_GLASS_X 10.5 // (in the icon's pixels)
 #define IOSTOUCH_BACTA_GLASS_Y 12.5
 #define IOSTOUCH_BACTA_NUM_FONT 18.0
@@ -2153,7 +2168,7 @@ static const CGPoint iosTouch_aSithSpoke[13] = {
 // (its size on CHEAT: the hexagon's corners at this much of the button's
 // radius; the emblem alone, with no round or edge, so bigger than inside
 // one, just inside the hold's ring)
-#define IOSTOUCH_SITH_SIZE 0.8f
+#define IOSTOUCH_SITH_SIZE ((float)(IOSTOUCH_PIC_SHARE * 0.5)) // (0.82: its height IOSTOUCH_PIC_SHARE of the radius, as the items')
 
 static UIBezierPath* IOSTouch_SithEmblemPath(CGPoint c, CGFloat r)
 {
@@ -2567,11 +2582,11 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
         // the pictures are made: -prepareItemPics, at the first tick)
         for (int k = 0; k < 3; k++) {
             const int btn = k == IOSITEMICONS_LIGHT ? BTN_LIGHT : k == IOSITEMICONS_IR ? BTN_IR : BTN_BACTA;
-            const CGFloat r = iosTouch_aButtons[btn].radius, side = IOSITEMICONS_GRID * IOSTOUCH_ITEM_PT;
+            const CGFloat r = iosTouch_aButtons[btn].radius, pt = iosTouch_ItemPt(k, r), side = IOSITEMICONS_GRID * pt;
             float cx = 12.0f, cy = 12.0f;
             iosItemIcons_Centre(k, &cx, &cy);
             CALayer* pic = [CALayer layer];
-            pic.frame = CGRectMake(r - cx * IOSTOUCH_ITEM_PT, r - cy * IOSTOUCH_ITEM_PT, side, side);
+            pic.frame = CGRectMake(r - cx * pt, r - cy * pt, side, side);
             pic.shadowColor = [UIColor blackColor].CGColor;
             pic.shadowOpacity = 0.5;
             pic.shadowOffset = CGSizeMake(0.0, 0.8);
@@ -2588,7 +2603,8 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             iosItemIcons_Centre(IOSITEMICONS_BACTA, &cx, &cy);
             for (int k = 0; k < 2; k++) {
                 UILabel* l = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 2.0 * r, 2.0 * r)];
-                l.center = CGPointMake(r + (IOSTOUCH_BACTA_GLASS_X - cx) * IOSTOUCH_ITEM_PT, r + (IOSTOUCH_BACTA_GLASS_Y - cy) * IOSTOUCH_ITEM_PT);
+                const CGFloat pt = iosTouch_ItemPt(IOSITEMICONS_BACTA, r);
+                l.center = CGPointMake(r + (IOSTOUCH_BACTA_GLASS_X - cx) * pt, r + (IOSTOUCH_BACTA_GLASS_Y - cy) * pt);
                 l.textAlignment = NSTextAlignmentCenter;
                 l.numberOfLines = 1;
                 l.backgroundColor = [UIColor clearColor];
@@ -3396,7 +3412,9 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             aDrawnSize[i] = 1.0;
             CAShapeLayer* ring = [CAShapeLayer layer];
             ring.frame = CGRectMake(0, 0, 2 * r, 2 * r);
-            ring.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(r, r) radius:r - 4.0 startAngle:0.0 endAngle:2.0 * M_PI clockwise:YES].CGPath;
+            // (on the button's own edge, the same circle for every button:
+            // the pictures with no round of their own too)
+            ring.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(r, r) radius:r - 1.75 startAngle:0.0 endAngle:2.0 * M_PI clockwise:YES].CGPath;
             ring.fillColor = [UIColor clearColor].CGColor;
             ring.hidden = YES;
             [aButtonViews[i].layer addSublayer:ring];
@@ -5255,8 +5273,8 @@ typedef struct {
     if (!job) return;
     // (made a little bigger, then shrunk to the screen's own pixels: 115 on a
     // 3x screen, 77 on a 2x one)
-    job->s = MAX(2, MIN(6, (int)ceil(IOSTOUCH_ITEM_PT * scale - 0.01)));
-    job->px = (int)lround(IOSITEMICONS_GRID * IOSTOUCH_ITEM_PT * scale);
+    job->s = MAX(2, MIN(6, (int)ceil(IOSTOUCH_ITEM_PT_MAX * scale - 0.01)));
+    job->px = (int)lround(IOSITEMICONS_GRID * IOSTOUCH_ITEM_PT_MAX * scale);
     if (!iosItemIcons_ReadFiles(job->aBuf, job->aLen)) {
         free(job);
         return;
@@ -5471,10 +5489,12 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     for (int k = 0; k < 2; k++) aBactaNum[k].hidden = count <= 0 || bDigits;
     if (count <= 0 || bDigits) return;
     NSString* t = [NSString stringWithFormat:@"%d", count];
-    CGFloat size = IOSTOUCH_BACTA_NUM_FONT;
+    // (its measures were made for 1.6 pt a grid unit: as big as the picture is now)
+    const CGFloat k = iosTouch_ItemPt(IOSITEMICONS_BACTA, iosTouch_BaseRadius(BTN_BACTA)) / 1.6, room = IOSTOUCH_BACTA_NUM_ROOM * k;
+    CGFloat size = IOSTOUCH_BACTA_NUM_FONT * k;
     const CGFloat w = [t sizeWithAttributes:@{ NSFontAttributeName: IOSTouch_RoundedFont(size, UIFontWeightHeavy) }].width;
-    if (w + 2.0 * IOSTOUCH_BACTA_NUM_EDGE > IOSTOUCH_BACTA_NUM_ROOM)
-        size = floor(size * (IOSTOUCH_BACTA_NUM_ROOM - 2.0 * IOSTOUCH_BACTA_NUM_EDGE) / w * 4.0) / 4.0;
+    if (w + 2.0 * IOSTOUCH_BACTA_NUM_EDGE > room)
+        size = floor(size * (room - 2.0 * IOSTOUCH_BACTA_NUM_EDGE) / w * 4.0) / 4.0;
     UIFont* f = IOSTouch_RoundedFont(size, UIFontWeightHeavy);
     UIColor* edge = IOSTouch_RGB(IOSTOUCH_BACTA_NUM_EDGE_RGB), *fill = IOSTouch_RGB(IOSTOUCH_BACTA_NUM_FILL_RGB);
     // (the stroke's width in hundredths of the size; negative: filled and stroked)

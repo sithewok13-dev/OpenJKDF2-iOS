@@ -30,6 +30,16 @@ everything on a phone.
     (`ui\sft\HelthNum16.sft`, read like the icons; lilac, a soft dark edge;
     else a lilac rounded number); a tap on BACTA uses a tank (one a
     tap, the liquid flashing; slid off, none), no hold.
+  - Uniform top row (the owner's ask): every top-row button is the same
+    round (22 pt, times its MOVE & SIZE size; the same touch area), and the
+    pictures standing alone on theirs (LIGHT, IR, BACTA, CHEAT's emblem) all
+    fill it alike: the longest side `IOSTOUCH_PIC_SHARE` (1.64) of the
+    radius, up to the inside of the hold's ring (`iosTouch_ItemPt`, from the
+    items' longest sides measured on the game's own pictures, 21.25 / 21 /
+    20.5 grid units; the emblem's corners at 0.82 r). CAMERA and SABER keep
+    their round and edge, like the text buttons. MOVE & SIZE's dashed and
+    gold rings are on every button's own edge (r - 1.75), the same circle
+    for all. The places and spacing are unchanged.
   - QUICK SAVE / QUICK LOAD are labelled SAVE / LOAD, and a tap opens the game's
     own Save or Load screen (iOS; Android's overlay is still hold only).
   - CHEAT (sithewok): the Sith emblem alone, no round or edge (the touch area
