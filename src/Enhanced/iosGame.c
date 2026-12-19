@@ -644,6 +644,41 @@ float iosGame_GetForceMana(int* pbFull)
     return frac < 0.0f ? 0.0f : (frac > 1.0f ? 1.0f : frac);
 }
 
+int iosGame_GetHud(iosGameHud* pHud)
+{
+    memset(pHud, 0, sizeof(*pHud));
+    pHud->ammo = -1;
+    SithThing* pPlayer = iosGame_GetPlayer();
+    if (!pPlayer)
+        return 0;
+    // (as jkHud_DrawGPU reads them for the gauges, kept in the same ranges)
+    int maxHealth = (int)pPlayer->actorParams.maxHealth;
+    int health = (int)pPlayer->actorParams.health;
+    if (maxHealth < 1) maxHealth = 1;
+    pHud->maxHealth = maxHealth;
+    pHud->health = health < 0 ? 0 : (health > maxHealth ? maxHealth : health);
+    int shields = (int)sithInventory_GetInventory(pPlayer, SITHBIN_SHIELDS);
+    pHud->shields = shields < 0 ? 0 : (shields > SITHBIN_NUMBINS ? SITHBIN_NUMBINS : shields);
+    int battery = (int)sithInventory_GetInventory(pPlayer, SITHBIN_BATTERY);
+    pHud->battery = battery < 0 ? 0 : (battery > SITHBIN_NUMBINS ? SITHBIN_NUMBINS : battery);
+    int ammo = jkHud_GetWeaponAmmo(pPlayer);
+    if (ammo != -999)
+    {
+        pHud->ammo = ammo < 0 ? 0 : (ammo > 999 ? 999 : ammo);
+        int ammoBin = iosGame_WeaponAmmoBin(pPlayer->actorParams.pPlayer->curWeaponID);
+        if (ammoBin >= 0 && ammoBin < SITHBIN_NUMBINS)
+        {
+            int ammoMax = (int)sithInventory_GetInventoryMaximum(pPlayer, ammoBin);
+            pHud->ammoMax = ammoMax > 0 ? ammoMax : 0;
+        }
+    }
+    int bFull = 0;
+    float mana = iosGame_GetForceMana(&bFull);
+    pHud->mana = mana < 0.0f ? 0.0f : mana;
+    pHud->bSurge = pPlayer->actorParams.pPlayer->bHasForceSurge ? 1 : 0;
+    return 1;
+}
+
 int iosGame_IsHolding(void)
 {
     return iosGame_bHolding;

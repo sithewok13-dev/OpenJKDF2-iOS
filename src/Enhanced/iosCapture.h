@@ -74,6 +74,11 @@ void iosCapture_AfterScene(void);
 // std3D_DrawMenu: everything the game draws is in the window.
 void iosCapture_AfterHud(void);
 
+// What the touch overlay draws into the HUD photo after the game's HUD (the
+// tray's HUD: its SPLIT or STRIP pills, as on the screen): into w x h RGBA,
+// top row first, opaque. Set by the overlay; NULL (the default): nothing.
+extern void (*iosCapture_pfnDrawOverHud)(unsigned char* pRgba, int w, int h);
+
 #ifdef __cplusplus
 }
 #endif

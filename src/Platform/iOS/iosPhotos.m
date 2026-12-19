@@ -17,6 +17,7 @@
 
 // iosTouch.m
 UIView* iosTouch_OverlayView(void);
+void iosTouch_HidePillsForPhoto(int bHide); // (the HUD pills: already drawn into the HUD frame, iosCapture_pfnDrawOverHud)
 void iosTouch_CameraFeedback(int mode);
 int iosTouch_IsFpsShown(void);
 
@@ -235,7 +236,9 @@ void iosPhotos_SaveCapture(unsigned char* pClean, unsigned char* pHud, int w, in
                 if (overlay && !overlay.hidden && overlay.bounds.size.width > 0 && overlay.bounds.size.height > 0) {
                     CGContextSaveGState(c);
                     CGContextScaleCTM(c, w / overlay.bounds.size.width, h / overlay.bounds.size.height);
+                    iosTouch_HidePillsForPhoto(1);
                     [overlay.layer renderInContext:c];
+                    iosTouch_HidePillsForPhoto(0);
                     CGContextRestoreGState(c);
                 }
             }];

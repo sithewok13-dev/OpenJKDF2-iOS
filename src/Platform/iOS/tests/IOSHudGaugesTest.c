@@ -1,6 +1,7 @@
 /*
  * Added: tests for the HUD gauges' plain C part (src/Platform/iOS/iosHudGauges.c):
- * where MOVE BUTTONS' editor and the game put the two corner gauges.
+ * where MOVE BUTTONS' editor and the game put the two corner gauges, and the
+ * HUD's look and its pills (SPLIT, STRIP): their insides and places.
  *
  *   cc -std=c99 -Wall -Wextra -Werror -O2 -I src/Platform/iOS src/Platform/iOS/iosHudGauges.c \
  *      src/Platform/iOS/tests/IOSHudGaugesTest.c -lm -o /tmp/gaugetest && /tmp/gaugetest
@@ -99,12 +100,91 @@ static void TestSettings(void)
 	CHECK(iosHudGauge_Top() == 24.0f, "the top kept");
 }
 
+static void TestLook(void)
+{
+	CHECK(iosHudGauge_Look() == IOSHUDLOOK_CLASSIC, "CLASSIC by default (the game's gauges)");
+	CHECK(iosHudGauge_Shows(IOSHUDGAUGE_LEFT) && iosHudGauge_Shows(IOSHUDGAUGE_RIGHT) && !iosHudGauge_Shows(IOSHUDGAUGE_PILL_LEFT)
+		  && !iosHudGauge_Shows(IOSHUDGAUGE_PILL_STRIP), "CLASSIC: the gauges only");
+	iosHudGauge_SetLook(IOSHUDLOOK_SPLIT);
+	CHECK(!iosHudGauge_Shows(IOSHUDGAUGE_LEFT) && iosHudGauge_Shows(IOSHUDGAUGE_PILL_LEFT) && iosHudGauge_Shows(IOSHUDGAUGE_PILL_RIGHT)
+		  && !iosHudGauge_Shows(IOSHUDGAUGE_PILL_STRIP), "SPLIT: its two pills");
+	iosHudGauge_SetLook(IOSHUDLOOK_STRIP);
+	CHECK(iosHudGauge_Shows(IOSHUDGAUGE_PILL_STRIP) && !iosHudGauge_Shows(IOSHUDGAUGE_PILL_RIGHT) && !iosHudGauge_Shows(IOSHUDGAUGE_RIGHT),
+		  "STRIP: its one pill");
+	iosHudGauge_SetLook(IOSHUDLOOK_NONE);
+	int any = 0;
+	for (int k = -1; k <= IOSHUDGAUGE_COUNT; k++) any |= iosHudGauge_Shows(k);
+	CHECK(!any, "NONE: nothing");
+	iosHudGauge_SetLook(7);
+	CHECK(iosHudGauge_Look() == IOSHUDLOOK_CLASSIC, "out of range: the default");
+}
+
+static void TestPillLayout(void)
+{
+	iosHudPillLayout_t l, r, s;
+	const float n = 58.8f; // (three seven-segment digits, as the mockup's)
+	CHECK(iosHudPill_Layout(IOSHUDGAUGE_PILL_LEFT, n, &l) && iosHudPill_Layout(IOSHUDGAUGE_PILL_RIGHT, n, &r)
+		  && iosHudPill_Layout(IOSHUDGAUGE_PILL_STRIP, n, &s), "the three pills");
+	CHECK(NEAR(l.width, 154.0f + 2.0f * n), "the left pill as the mockup's (%g)", l.width);
+	CHECK(NEAR(l.width, r.width), "SPLIT's two the same width (%g, %g)", l.width, r.width);
+	CHECK(l.x[IOSHUDPILL_AMMO] < 0.0f && l.x[IOSHUDPILL_FORCE] < 0.0f && r.x[IOSHUDPILL_CROSS] < 0.0f && r.x[IOSHUDPILL_DIV_SA] < 0.0f,
+		  "each its own parts");
+	CHECK(NEAR(l.x[IOSHUDPILL_CROSS], 24.0f) && NEAR(l.x[IOSHUDPILL_HEALTH], 60.0f) && NEAR(l.x[IOSHUDPILL_SHIELDICON], 96.0f + n),
+		  "left to right, with the mockup's gaps");
+	CHECK(NEAR(r.x[IOSHUDPILL_AMMO], 24.0f) && NEAR(r.x[IOSHUDPILL_FORCE] + r.w[IOSHUDPILL_FORCE] + 24.0f, r.width),
+		  "the right pill: the Force's rows to its end");
+	CHECK(NEAR(s.w[IOSHUDPILL_FORCE], 110.0f) && NEAR(s.width, 336.0f + 3.0f * n) && s.x[IOSHUDPILL_DIV_SA] > s.x[IOSHUDPILL_SHIELDS],
+		  "STRIP: all four in a row (%g)", s.width);
+	iosHudPill_Layout(IOSHUDGAUGE_PILL_RIGHT, 10.0f, &r);
+	CHECK(NEAR(r.w[IOSHUDPILL_FORCE], 100.0f), "narrow numbers: the Force's rows at least 100");
+	CHECK(!iosHudPill_Layout(IOSHUDGAUGE_LEFT, n, &l) && l.width == 0.0f && l.x[0] < 0.0f, "not a pill");
+}
+
+static void TestPillHomes(void)
+{
+	iosHudGaugeRect_t h[IOSHUDGAUGE_NUM_PILLS];
+	CHECK(NEAR(iosHudPill_Height(393.0f), 40.0f) && NEAR(iosHudPill_Height(100.0f), 32.0f) && NEAR(iosHudPill_Height(2000.0f), 50.0f),
+		  "40 pt high on a 393 pt phone, scaled 0.8-1.25x");
+	// an 852 x 393 phone (side insets 59, the home indicator's 21)
+	iosHudPill_Homes(852.0f, 393.0f, 59.0f, 0.0f, 59.0f, 21.0f, 58.8f, h);
+	const float c = 59.0f - 57.0f / sqrtf(2.0f);
+	CHECK(NEAR(h[0].x0, c + 2.4f) && NEAR(h[1].x1, 852.0f - c - 2.4f), "inside the frame's rounded corners (%g)", h[0].x0);
+	CHECK(NEAR(h[0].y1, 393.0f - 16.3f) && NEAR(h[0].y1 - h[0].y0, 40.0f) && NEAR(h[2].y1, h[0].y1), "16.3 pt up, 40 high");
+	CHECK(NEAR(h[0].x1 - h[0].x0, h[1].x1 - h[1].x0), "the same width");
+	CHECK(NEAR(h[2].x0 + h[2].x1, 852.0f), "STRIP's in the middle");
+	// a notched phone's 47 pt sides: 22 less; no home indicator: 8 pt up
+	iosHudPill_Homes(844.0f, 390.0f, 47.0f, 0.0f, 47.0f, 0.0f, 58.8f, h);
+	CHECK(NEAR(h[0].x0, 25.0f + 2.4f) && NEAR(h[0].y1, 382.0f), "notch: %g, %g", h[0].x0, h[0].y1);
+	// a phone with no insets: 10 pt from the edge at least
+	iosHudPill_Homes(667.0f, 375.0f, 0.0f, 0.0f, 0.0f, 0.0f, 58.8f, h);
+	CHECK(NEAR(h[0].x0, 10.0f) && NEAR(h[1].x1, 657.0f), "no insets: %g", h[0].x0);
+}
+
+static void TestPillPlace(void)
+{
+	const iosHudGaugeRect_t strip = { 300.0f, 337.0f, 552.0f, 377.0f };
+	iosHudGaugeRect_t r;
+	iosHudGauge_Place(IOSHUDGAUGE_PILL_STRIP, &strip, 1.5f, -20.0f, 0.0f, &r);
+	CHECK(NEAR(r.x0 + r.x1, 852.0f) && NEAR(r.x1 - r.x0, 378.0f) && NEAR(r.y1, 357.0f) && NEAR(r.y1 - r.y0, 60.0f),
+		  "STRIP's grows from its middle (%g..%g)", r.x0, r.x1);
+	const iosHudGaugeRect_t right = { 690.0f, 337.0f, 830.0f, 377.0f };
+	iosHudGauge_Place(IOSHUDGAUGE_PILL_RIGHT, &right, 0.7f, 10.0f, 0.0f, &r);
+	CHECK(NEAR(r.x1, 830.0f) && NEAR(r.y1, 377.0f) && NEAR(r.x1 - r.x0, 98.0f), "the right pill into its edge, never lower");
+	iosHudGauge_Set(IOSHUDGAUGE_PILL_STRIP, -12.0f, 1.31f);
+	CHECK(NEAR(iosHudGauge_Dy(IOSHUDGAUGE_PILL_STRIP), -12.0f) && NEAR(iosHudGauge_Size(IOSHUDGAUGE_PILL_STRIP), 1.3f),
+		  "kept as the gauges' are");
+}
+
 int main(void)
 {
 	TestUnmoved();
 	TestSize();
 	TestMove();
 	TestSettings();
+	TestLook();
+	TestPillLayout();
+	TestPillHomes();
+	TestPillPlace();
 	printf("%d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

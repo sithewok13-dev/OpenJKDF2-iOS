@@ -75,6 +75,46 @@ everything on a phone.
     (`jkHud_IosPlaceGauges`: the HUD scale times the size while a gauge's
     parts are drawn, `jkHud_IosUseGauge`; the getters keep the normal place,
     so FIRE is laid out by it). AUTOPLAY and pad play draw them moved too.
+    The HUD's pills (below) are pieces too (outlines HEALTH, AMMO; STRIP's
+    HUD): up and down only, the left and right against their sides, STRIP's
+    centred, never lower than normal; 70-150%, double tap, RESET; ALL sizes
+    the buttons and the pills, not the dials; kept with the gauges
+    ("LPILL", "RPILL", "CPILL"); FIRE's cluster laid out again when one is
+    let go or sized.
+  - HUD (tray, beside BUTTONS; label the look, "HUD\nCLASSIC"; lit while its
+    panel is out): tap = a panel under the tray (the other ports' HUD panel:
+    dark, rounded, 1.5 pt white border at 40%, 40 pt rows, the row's name
+    78 pt at the left, chips radius 15, the chosen gold): LOOK SPLIT /
+    STRIP / CLASSIC / NONE (default CLASSIC, `iosTouchHud` 0-3); FONT
+    DIGITAL / MODERN (SPLIT and STRIP only, `iosTouchHudFont` 0/1); HUD,
+    the HUD's opacity slider (`iosTouchHudOpacity`, moved here from
+    BUTTONS; not for NONE). A chip applies at once (a light haptic); a row's
+    name = its default (toast, haptic); HUD held 0.45 s (ring) = all back
+    (classic, digital, 100%), a toast, a success haptic, the panel closed.
+    Opening it closes BUTTONS' panel and back. CLASSIC is the game's dials.
+    SPLIT: two pills bottom left and right (the approved mockups, "5"),
+    40 pt high on a 393 pt screen (0.8-1.25x with the height), 16.3 pt over
+    the bottom (8 with no home indicator), 2.4 pt inside the HUD frame the
+    other ports use: left a red cross + health | a green shield + shields;
+    right the ammo (red, "---" with none) | the Force badge (the game's
+    `stfrc16.bm`, fullest frame, in a dark disc; else a drawn flame) over an
+    orange-gold Force bar (pale gold while surging; rank x 50, as FORCE's
+    ring) and a battery glyph with 6 green marks (battery / 200). STRIP:
+    all of it in one pill in the middle. DIGITAL is upright seven-segment
+    digits with the unlit segments faint and a glow; MODERN the system's bold
+    figures (SF, monospaced digits). Health under 25 pulses a red
+    glow twice a second; ammo under 25% of its maximum (or 0) glows red.
+    In SPLIT, STRIP and NONE `jkHud_DrawGPU` leaves out the dials only
+    (`iosHudGauge_Shows`); the rest of the HUD stays. The pills are UIKit
+    views of the overlay (`src/Platform/iOS/iosHudPills.m`, Core Graphics,
+    ARC), fed each frame from `iosGame_GetHud` and shown only while the game
+    draws its HUD (`jkHud_IosDialFrames`, so not in menus, CAMERA's photo
+    views or AUTOPLAY with HUD OFF; pad play keeps them through its mask).
+    CAMERA's HUD photos get them drawn into the frame
+    (`iosCapture_pfnDrawOverHud`). FIRE and its arc sit 14 pt above the
+    right pill in SPLIT (the left one mirrored when swapped); in STRIP only
+    if they would come over it (`iosTouch_PillLift`). Places and sizes:
+    `iosHudPill_Homes` / `iosHudPill_Layout` in `iosHudGauges.c` (tested).
 - **Mysteries of the Sith** is a separate app, **OpenMoTS**
   (`packaging/ios/make_mots_app.sh`), with its own bundle id and Files folder.
 - **AUTOPLAY** (both apps), a self-playing show for screen recordings: MENU's
@@ -150,20 +190,20 @@ everything on a phone.
   - Move stick where the left thumb lands; drag elsewhere to look.
   - QUICK SAVE / QUICK LOAD: a 0.3 s hold with a ring. Sliding off cancels; QUICK
     SAVE wins a tie.
-  - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, BUTTONS, FPS,
-    AUTOPLAY, keyboard.
+  - MENU: tap = game menu; hold 0.45 s = tray with SENS, GYRO, BUTTONS, HUD,
+    FPS, AUTOPLAY, keyboard.
   - BUTTONS (tray; replaces OPACITY and MOVE BUTTONS): tap = a panel under the
-    tray (lit while out; a touch off it closes it) with three rows: OPACITY, a
+    tray (lit while out; a touch off it closes it) with two rows: OPACITY, a
     slider 20% to 100% in 5% steps, live, saved on lift (`iosTouchOpacity`,
-    default 100%), its value at the right; HUD, the same for the HUD's corner
-    gauges and their numbers (`iosTouchHudOpacity`; drawn by the game at that
-    strength: `std3D_IosSetUIAlpha`, the UI's vertex colour premultiplied);
-    MOVE & SIZE, which closes the panel
-    and the tray and opens MOVE BUTTONS' editor. Hold 0.45 s (ring) = both 100% and
-    every button and gauge in its normal place and size (RESET's, this screen size), a
+    default 100%), its value at the right; MOVE & SIZE, which closes the
+    panel and the tray and opens MOVE BUTTONS' editor (Jedi Knight: the HUD's
+    opacity is in the tray's HUD panel, drawn by the game at that strength:
+    `std3D_IosSetUIAlpha`, the UI's vertex colour premultiplied, and the
+    pills likewise). Hold 0.45 s (ring) = OPACITY 100% and every button,
+    gauge and pill in its normal place and size (RESET's, this screen size), a
     toast and a success haptic, the panel closed. Every control in play follows
     OPACITY; the tray, its rows and the wheels stay at full.
-  - ICON (the BUTTONS panel's fourth row, only when the app has two or more
+  - ICON (the BUTTONS panel's third row, only when the app has two or more
     icons; the owner's standard for every port): the app's icons as small
     pictures, the one in use ringed gold; a tap = that icon on the home screen
     (`setAlternateIconName`, iOS's own notice); ICON's name = the first (the

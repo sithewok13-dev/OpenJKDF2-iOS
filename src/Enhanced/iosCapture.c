@@ -174,6 +174,8 @@ void iosCapture_AfterScene(void)
     if (iosCapture_wanted == IOSCAPTURE_CLEAN) iosCapture_Hand(NULL);
 }
 
+void (*iosCapture_pfnDrawOverHud)(unsigned char* pRgba, int w, int h) = NULL;
+
 void iosCapture_AfterHud(void)
 {
     // (AfterScene ran this frame: the size is set, and the clean one taken
@@ -190,6 +192,9 @@ void iosCapture_AfterHud(void)
     // overlay's LIGHT and IR: those drawn in, as on the screen, for the HUD
     // photo -- HUD+BTNS has the overlay itself drawn over this frame)
     if (iosCapture_wanted & IOSCAPTURE_HUD) iosItemIcons_DrawStandIns(pHud, iosCapture_w, iosCapture_h);
+    // (the overlay's HUD pills, as on the screen, in both: HUD+BTNS draws the
+    // overlay over this frame with the pills left out of it)
+    if (iosCapture_pfnDrawOverHud) iosCapture_pfnDrawOverHud(pHud, iosCapture_w, iosCapture_h);
     iosCapture_Hand(pHud);
 }
 

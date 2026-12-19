@@ -168,6 +168,22 @@ void iosGame_ShowMessageInPlace(const char* pAscii);
 // or -1 when there is no player.
 float iosGame_GetForceMana(int* pbFull);
 
+// What the HUD's corner gauges show, for the overlay's pills (the tray's HUD:
+// SPLIT, STRIP): health (0..its maximum), shields (0..200), the ammo of the
+// weapon in hand as the right gauge counts it (-1 for none: fists, the
+// saber), how much of it there can be (0 unknown), the Force meter as FORCE's
+// ring has it (0..1), a Force surge, the battery (0..200). Returns 0 (all
+// cleared) when there is no player.
+typedef struct {
+    int health, maxHealth;
+    int shields;
+    int ammo, ammoMax;
+    float mana;
+    int bSurge;
+    int battery;
+} iosGameHud;
+int iosGame_GetHud(iosGameHud* pHud);
+
 // Frames the game has drawn so far (it goes back to 0 when the video mode is
 // set again). For the touch overlay's FPS readout.
 unsigned int iosGame_GetFrameCount(void);

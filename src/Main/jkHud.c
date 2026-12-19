@@ -36,6 +36,7 @@
 #endif
 #include <math.h>
 #include <string.h>
+#include <stdlib.h>
 #include "Win95/Window.h"
 extern int Window_screenYSize; // (Window.h misspells it Window_screenYsSize)
 
@@ -272,6 +273,64 @@ static int jkHud_IosBlankBakedDigits(stdBitmap* pBm)
     return 1;
 }
 static int jkHud_iosBakedDigitsBlank = 0;
+
+// Added: how many frames have had the gauges up (drawn, or, with the HUD's
+// LOOK not CLASSIC, left out where they would have been): the overlay shows
+// its pills while this keeps counting, so they come and go with the game's
+// HUD (a selfie, AUTOPLAY's HUD OFF, a scene, a dead player's camera...)
+static unsigned int jkHud_iosDialFrames = 0;
+unsigned int jkHud_IosDialFrames(void)
+{
+    return jkHud_iosDialFrames;
+}
+
+// Added: the Force gauge's art at its fullest (stFrc16.bm's first frame, from
+// the player's own files, as loaded for the gauge), as straight RGBA with the
+// colour key clear, for the overlay's pills (their Force badge). malloc'd: the
+// caller frees it. NULL without it (not loaded, not 16-bit).
+unsigned char* jkHud_IosForceArtRGBA(int* pW, int* pH)
+{
+    *pW = *pH = 0;
+    if (!jkHud_bOpened || !jkHud_pStFrcBm || jkHud_pStFrcBm->numMips < 1 || !jkHud_pStFrcBm->mipSurfaces) return NULL;
+    tVBuffer* pVb = jkHud_pStFrcBm->mipSurfaces[0];
+    if (!pVb || pVb->format.format.bpp != 16 || pVb->format.width <= 0 || pVb->format.height <= 0
+        || pVb->format.width > 1024 || pVb->format.height > 1024)
+        return NULL;
+    const rdTexFormat* f = &pVb->format.format;
+    if (f->r_bits < 1 || f->r_bits > 8 || f->g_bits < 1 || f->g_bits > 8 || f->b_bits < 1 || f->b_bits > 8) return NULL;
+    const int w = (int)pVb->format.width, h = (int)pVb->format.height;
+    unsigned char* pOut = (unsigned char*)malloc((size_t)w * h * 4);
+    if (!pOut) return NULL;
+    const uint16_t key = (uint16_t)pVb->transparent_color;
+    stdDisplay_VBufferLock(pVb);
+    const uint16_t* pPx = (const uint16_t*)pVb->surface_lock_alloc;
+    const int pitch = (int)(pVb->format.rowSize / 2);
+    if (pPx) {
+        const unsigned rm = (1u << f->r_bits) - 1, gm = (1u << f->g_bits) - 1, bm = (1u << f->b_bits) - 1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                const uint16_t v = pPx[y * pitch + x];
+                unsigned char* d = pOut + ((size_t)y * w + x) * 4;
+                if (v == key) {
+                    d[0] = d[1] = d[2] = d[3] = 0;
+                    continue;
+                }
+                d[0] = (unsigned char)(((v >> f->r_shift) & rm) * 255 / rm);
+                d[1] = (unsigned char)(((v >> f->g_shift) & gm) * 255 / gm);
+                d[2] = (unsigned char)(((v >> f->b_shift) & bm) * 255 / bm);
+                d[3] = 255;
+            }
+        }
+    }
+    stdDisplay_VBufferUnlock(pVb);
+    if (!pPx) {
+        free(pOut);
+        return NULL;
+    }
+    *pW = w;
+    *pH = h;
+    return pOut;
+}
 
 // Added: the gauges as MOVE BUTTONS' editor left them (iosHudGauges.c):
 // each one's size and where it is drawn, worked out once a frame from its
@@ -1379,17 +1438,30 @@ void jkHud_DrawGPU()
     // Added: each gauge where the player put it, at its size and the HUD's
     // strength; what is drawn on it follows it (jkHud_IosUseGauge before
     // each part, the HUD's own scale and full strength back after them)
+    // (the HUD's LOOK not CLASSIC: the gauges and all drawn on them left
+    // out -- the overlay's pills, or nothing, stand in -- the rest kept)
+    const int bIosDials = iosHudGauge_Shows(IOSHUDGAUGE_LEFT);
     jkHud_IosPlaceGauges();
-    jkHud_IosUseGauge(0);
-    std3D_DrawUIBitmap(jkHud_pStatusLeftBm, 0, jkHud_leftBlitX, jkHud_leftBlitY, NULL, jkPlayer_hudScale, 1);
-    jkHud_IosUseGauge(1);
-    std3D_DrawUIBitmap(jkHud_pStatusRightBm, 0, jkHud_rightBlitX, jkHud_rightBlitY, NULL, jkPlayer_hudScale, 1);
+    if (bIosDials) {
+        jkHud_IosUseGauge(0);
+        std3D_DrawUIBitmap(jkHud_pStatusLeftBm, 0, jkHud_leftBlitX, jkHud_leftBlitY, NULL, jkPlayer_hudScale, 1);
+        jkHud_IosUseGauge(1);
+        std3D_DrawUIBitmap(jkHud_pStatusRightBm, 0, jkHud_rightBlitX, jkHud_rightBlitY, NULL, jkPlayer_hudScale, 1);
+    }
 #else
     std3D_DrawUIBitmap(jkHud_pStatusLeftBm, 0, jkHud_leftBlitX, jkHud_leftBlitY, NULL, jkPlayer_hudScale, 1);
     std3D_DrawUIBitmap(jkHud_pStatusRightBm, 0, jkHud_rightBlitX, jkHud_rightBlitY, NULL, jkPlayer_hudScale, 1);
 #endif
 
+#ifdef TARGET_IOS
+    // Added: the gauges would show this frame (the overlay's pills show while
+    // this counts on: jkHud_IosDialFrames)
     if ( v4->type == SITH_THING_PLAYER && !(sithNet_isServer && jkGuiNetHost_bIsDedicated) )
+        jkHud_iosDialFrames++;
+    if ( bIosDials && v4->type == SITH_THING_PLAYER && !(sithNet_isServer && jkGuiNetHost_bIsDedicated) )
+#else
+    if ( v4->type == SITH_THING_PLAYER && !(sithNet_isServer && jkGuiNetHost_bIsDedicated) )
+#endif
     {
         v5 = (int32_t)sithInventory_GetInventory(v4, SITHBIN_BATTERY);
         if ( v5 < 0 )

@@ -37,6 +37,7 @@
 #include "Enhanced/iosItemIcons.h"
 #include "Platform/iOS/IOSTouchLayout.h"
 #include "Platform/iOS/iosHudGauges.h"
+#include "Platform/iOS/iosHudPills.h"
 
 // (what is made here and handed on: let go of once used, with ARC or without)
 #if __has_feature(objc_arc)
@@ -55,6 +56,7 @@ extern int jkHud_IosGetLeftGaugeRectPt(float* pX0, float* pY0, float* pX1, float
 extern int Window_lastXRel;
 extern int Window_lastYRel;
 extern int jkHud_bChatOpen;
+extern unsigned int jkHud_IosDialFrames(void);
 
 // Look speed: game mouse units per point of finger travel.
 #define IOSTOUCH_LOOK_SCALE_X 1.6f
@@ -501,14 +503,14 @@ enum { IOSTOUCH_CHIP_CARD_R = 0, IOSTOUCH_CHIP_CARD_L, // (the hand cards: a tap
 #define IOSTOUCH_OPACITY_STEP 0.05
 #define IOSTOUCH_OPACITY_W 300.0
 #define IOSTOUCH_OPACITY_ROW_H 40.0
-// ICON, a fourth row when the app has icons to pick (its Info.plist's
+// ICON, a third row when the app has icons to pick (its Info.plist's
 // SWIconChoices, two or more names, the first the app's own icon:
 // packaging/ios/icon_choices.sh; none: no row, the panel two rows): a small
 // picture of each icon (IconChoice-<name>.png), the one in use ringed gold; a
 // tap makes it the home screen's icon (iOS says so in its own notice); ICON's
 // name tapped = the first, the default. BUTTONS held leaves the icon alone.
 static NSArray<NSString*>* iosTouch_aIconChoices;
-#define IOSTOUCH_OPACITY_H ((iosTouch_aIconChoices ? 4 : 3) * IOSTOUCH_OPACITY_ROW_H + 8.0) // (OPACITY, HUD, MOVE & SIZE, ICON)
+#define IOSTOUCH_OPACITY_H ((iosTouch_aIconChoices ? 3 : 2) * IOSTOUCH_OPACITY_ROW_H + 8.0) // (OPACITY, MOVE & SIZE, ICON)
 #define IOSTOUCH_ICON_THUMB 34.0
 // The tray's LEVEL in cheat mode (in multiplayer only for a co-op host who
 // may pick the level): a tap opens the list of the episode's levels
@@ -552,6 +554,7 @@ enum {
     KIND_RUN,      // (MENU tray) the game's Always Run option on or off, when the touch lifts on it
     KIND_LOOKSPEED, // (MENU tray) the touch look speed's next step, when the touch lifts on it; held: back to 1x
     KIND_OPACITY,  // (MENU tray) BUTTONS: opens or closes its panel under the tray (OPACITY's slider, MOVE & SIZE), when the touch lifts on it; held: everything back (100%, every button in its place and size)
+    KIND_HUDPANEL, // (MENU tray) HUD: opens or closes its panel under the tray (LOOK, FONT, the HUD's opacity), when the touch lifts on it; held: the HUD back to its defaults
     KIND_GYROMODE, // (gyro options) the mode gyro aiming goes on in: TOUCH or ALWAYS
     KIND_GYROSENS, // (gyro options) the next gyro aiming sensitivity, when the touch lifts on it
     KIND_CAMSWITCH, // (MENU tray) shows or hides the CAMERA button, when the touch lifts on it
@@ -618,7 +621,7 @@ enum {
     BTN_SABER,  // between CAMERA and SAVE, once the saber is had (or sithewok is on)
     BTN_CHEAT,  // ...right of SABER, in cheat mode (switched on in the tray)
     BTN_VIEW,   // ...right of CHEAT: first or third person (switched on in the tray)
-    BTN_TRAYGYRO, BTN_TRAYRUN, BTN_TRAYLOOK, BTN_TRAYBUTTONS, BTN_TRAYFPS, BTN_TRAYCAM, BTN_TRAYAUTO, BTN_TRAYCHEAT, BTN_TRAYLEVEL, BTN_TRAYVIEW, BTN_TRAYJUMP, BTN_TRAYCTRL, BTN_TRAYKEYS, // MENU's tray (left to right), hidden unless it is open (LEVEL only while sithewok is on; in multiplayer only for the co-op host)
+    BTN_TRAYGYRO, BTN_TRAYRUN, BTN_TRAYLOOK, BTN_TRAYBUTTONS, BTN_TRAYHUD, BTN_TRAYFPS, BTN_TRAYCAM, BTN_TRAYAUTO, BTN_TRAYCHEAT, BTN_TRAYLEVEL, BTN_TRAYVIEW, BTN_TRAYJUMP, BTN_TRAYCTRL, BTN_TRAYKEYS, // MENU's tray (left to right), hidden unless it is open (LEVEL only while sithewok is on; in multiplayer only for the co-op host)
     // Rows under the tray, one at a time (iosTouch_optRow), hidden until opened:
     BTN_GYROOPT_MODE, BTN_GYROOPT_SENS,  // the gyro options (a hold on the tray's GYRO)
     BTN_CAMROW_PHOTO, BTN_CAMROW_SELFIES, BTN_CAMROW_FREEZE, // the camera options (a hold on the tray's camera switch)
@@ -653,7 +656,8 @@ static iosTouchButton iosTouch_aButtons[] = {
     [BTN_TRAYGYRO]  = { "GYRO",        KIND_GYRO,     -1,                  20.0f, 0 },
     [BTN_TRAYRUN]   = { "",            KIND_RUN,      -1,                  20.0f, 0 },
     [BTN_TRAYLOOK]  = { "LOOK",        KIND_LOOKSPEED, -1,                 20.0f, 0 },
-    [BTN_TRAYBUTTONS] = { "BUTTONS",   KIND_OPACITY,  -1,                  20.0f, 0 }, // (its panel: OPACITY, MOVE & SIZE)
+    [BTN_TRAYBUTTONS] = { "BUTTONS",   KIND_OPACITY,  -1,                  20.0f, 0 }, // (its panel: OPACITY, MOVE & SIZE, ICON)
+    [BTN_TRAYHUD]   = { "HUD\nCLASSIC", KIND_HUDPANEL, -1,                 20.0f, 0 }, // (its panel: LOOK, FONT, HUD; the label says the look)
     [BTN_TRAYFPS]   = { "FPS",         KIND_FPS,      -1,                  20.0f, 0 },
     [BTN_TRAYCAM]   = { "",            KIND_CAMSWITCH, -1,                 20.0f, 0 },
     [BTN_TRAYAUTO]  = { "AUTO\nPLAY",   KIND_AUTOPLAY, -1,                  20.0f, 0 },
@@ -688,7 +692,7 @@ static int iosTouch_IsCamOptButton(int button)
 // The rows under the tray: the gyro options, the camera options or
 // OPACITY's slider (one at a time), and the photo kinds under the camera
 // options
-enum { IOSTOUCH_ROW_NONE = 0, IOSTOUCH_ROW_GYRO, IOSTOUCH_ROW_CAMERA, IOSTOUCH_ROW_OPACITY };
+enum { IOSTOUCH_ROW_NONE = 0, IOSTOUCH_ROW_GYRO, IOSTOUCH_ROW_CAMERA, IOSTOUCH_ROW_OPACITY, IOSTOUCH_ROW_HUD };
 static int iosTouch_IsOptButton(int button)
 {
     return (button >= BTN_GYROOPT_FIRST && button <= BTN_GYROOPT_LAST)
@@ -713,7 +717,7 @@ static int iosTouch_IsRowOpener(int button)
 // (60 or 120 frames a second)
 static int iosTouch_IsTrayHold(int button)
 {
-    return iosTouch_IsRowOpener(button) || button == BTN_TRAYLOOK || button == BTN_TRAYBUTTONS || button == BTN_TRAYFPS;
+    return iosTouch_IsRowOpener(button) || button == BTN_TRAYLOOK || button == BTN_TRAYBUTTONS || button == BTN_TRAYHUD || button == BTN_TRAYFPS;
 }
 
 // A strength for OPACITY: in its range, at its nearest step (one that isn't
@@ -996,14 +1000,38 @@ static const char* const iosTouch_aMoveTitles[BTN_MOVE_COUNT] = {
 // there too.
 #define IOSTOUCH_GAUGE_DEFAULTS_KEY "iosTouchGaugeOffsets"
 static float iosTouch_aGaugeDx[IOSHUDGAUGE_COUNT], iosTouch_aGaugeDy[IOSHUDGAUGE_COUNT]; // (dx: always 0, kept for the text's form)
-static float iosTouch_aGaugeSize[IOSHUDGAUGE_COUNT] = { 1.0f, 1.0f };
+static float iosTouch_aGaugeSize[IOSHUDGAUGE_COUNT] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
 static int iosTouch_gaugePicked = -1; // (the gauge SIZE sizes; -1: none, a button or ALL)
-static const char* const iosTouch_aGaugeNames[IOSHUDGAUGE_COUNT] = { "LGAUGE", "RGAUGE" };
-static const char* const iosTouch_aGaugeTitles[IOSHUDGAUGE_COUNT] = { "HEALTH", "AMMO" };
-// The BUTTONS panel's HUD row: how strongly the two gauges show (their
-// numbers too), 20% to 100% in 5% steps, live, kept on lift
+static const char* const iosTouch_aGaugeNames[IOSHUDGAUGE_COUNT] = { "LGAUGE", "RGAUGE", "LPILL", "RPILL", "CPILL" };
+static const char* const iosTouch_aGaugeTitles[IOSHUDGAUGE_COUNT] = { "HEALTH", "AMMO", "HEALTH", "AMMO", "HUD" };
+// The pills of the HUD's SPLIT and STRIP looks (iosHudPills.m) are pieces
+// of the editor too (LPILL, RPILL, CPILL; outlines HEALTH, AMMO, HUD): only
+// the look's own show. ALL sizes the buttons and the pills, not the gauges.
+//
+// HUD's panel (the tray's HUD): LOOK, SPLIT / STRIP / CLASSIC / NONE
+// (iosHudGauge_SetLook, read by the game: CLASSIC its gauges, the others
+// none; the pills the overlay's), kept as the other ports keep it
+// (iosTouchHud: SPLIT 0, STRIP 1, CLASSIC 2, NONE 3; default CLASSIC); FONT,
+// the pills' numbers DIGITAL / MODERN (iosTouchHudFont 0 / 1; default
+// DIGITAL); HUD, how strongly the HUD shows (the gauges and their numbers,
+// or the pills), 20% to 100% in 5% steps, live, kept on lift
 // (iosHudGauge_SetOpacity, read by the game); the buttons' OPACITY apart
 #define IOSTOUCH_HUDOPACITY_DEFAULTS_KEY @"iosTouchHudOpacity"
+#define IOSTOUCH_HUDLOOK_DEFAULTS_KEY @"iosTouchHud"
+#define IOSTOUCH_HUDFONT_DEFAULTS_KEY @"iosTouchHudFont"
+#define IOSTOUCH_HUD_W 360.0
+// (its rows: LOOK always; FONT only for SPLIT and STRIP; HUD not for NONE)
+static int iosTouch_HudRowShown(int row)
+{
+    const int look = iosHudGauge_Look();
+    if (row == 1) return look == IOSHUDLOOK_SPLIT || look == IOSHUDLOOK_STRIP;
+    if (row == 2) return look != IOSHUDLOOK_NONE;
+    return row == 0;
+}
+static int iosTouch_HudRows(void)
+{
+    return iosTouch_HudRowShown(0) + iosTouch_HudRowShown(1) + iosTouch_HudRowShown(2);
+}
 
 static int iosTouch_Movable(int b)
 {
@@ -1109,7 +1137,7 @@ static float iosTouch_aTopText[3];
 // tray: the level count, LEVEL's hint): under the tray, or under the row
 // open below it (the gyro options, the camera options, the photo kinds,
 // OPACITY's slider)
-static float iosTouch_aTopTextTray[5][3];
+static float iosTouch_aTopTextTray[6][3];
 static float iosTouch_aLayoutGauge[4];
 static int iosTouch_layoutCutoutRight = -1;
 // The wheel: open or not (and whether it is open to tap a slice), which one
@@ -1894,6 +1922,7 @@ typedef struct {
     CAShapeLayer* gyroOptRing; // the tray's GYRO, held to open the gyro options
     CAShapeLayer* lookRing;    // the tray's LOOK, held to go back to 1x
     CAShapeLayer* opacityRing; // the tray's BUTTONS, held to put everything back
+    CAShapeLayer* hudRing;     // the tray's HUD, held to put the HUD back to its defaults
     CAShapeLayer* fpsRing;     // the tray's FPS, held to switch 60 <-> 120
     CADisplayLink* frameRateLink; // asks the screen for iosTouch_maxFps (it draws nothing)
     int ctRefreshTicks;        // (for the log: the screen's real rate once after each change)
@@ -1901,7 +1930,11 @@ typedef struct {
     UIView* opacityBack;       // BUTTONS' panel under the tray: its backing...
     UISlider* opacitySlider;   // ...OPACITY's slider, its value...
     UILabel* opacityValue;
-    UISlider* hudOpacitySlider; // ...HUD's (the gauges' strength), its value...
+    UIView* hudBack;           // HUD's panel under the tray: its backing, its rows' names...
+    UIButton* aHudRowName[3];  // (LOOK, FONT, HUD: a tap puts that row back)
+    UIButton* aHudLookChip[IOSHUDLOOK_COUNT]; // ...LOOK's chips, in the panel's order SPLIT, STRIP, CLASSIC, NONE...
+    UIButton* aHudFontChip[2]; // ...FONT's, DIGITAL and MODERN...
+    UISlider* hudOpacitySlider; // ...and HUD's slider (the HUD's strength), its value
     UILabel* hudOpacityValue;
     UIButton* moveSizeButton;  // ...MOVE & SIZE (the editor)...
     NSMutableArray<UIButton*>* iconThumbs; // ...and ICON's pictures (only with icons to pick)
@@ -2043,6 +2076,14 @@ typedef struct {
 - (void)stopMoving;
 - (void)applyMoves;
 - (void)setHudOpacity:(float)k keep:(int)bKeep;
+- (void)makeHudPanel;
+- (void)layoutHudPanel;
+- (void)setHudLook:(int)look;
+- (void)setHudFont:(int)font;
+- (void)hudChanged;
+- (void)hudBackToDefaults;
+- (void)placePills;
+- (void)pillsMoved;
 - (void)placeGaugeBoxes;
 - (int)gaugeAt:(CGPoint)p;
 - (int)heldGauge;
@@ -2724,6 +2765,15 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
         // comes to the overlay, which lets it be: touchesBegan.)
         opacityRing = IOSTouch_MakeHoldRing(iosTouch_aButtons[BTN_TRAYBUTTONS].radius);
         [aButtonViews[BTN_TRAYBUTTONS].layer addSublayer:opacityRing];
+        // the tray's HUD: its hold ring, and the look and the pills' font
+        // kept (CLASSIC and DIGITAL unless set)
+        hudRing = IOSTouch_MakeHoldRing(iosTouch_aButtons[BTN_TRAYHUD].radius);
+        [aButtonViews[BTN_TRAYHUD].layer addSublayer:hudRing];
+        {
+            id keptLook = [[NSUserDefaults standardUserDefaults] objectForKey:IOSTOUCH_HUDLOOK_DEFAULTS_KEY];
+            iosHudGauge_SetLook(keptLook && [keptLook isKindOfClass:[NSNumber class]] ? [keptLook intValue] : IOSHUDLOOK_DEFAULT);
+            iosHudPills_SetFont((int)[[NSUserDefaults standardUserDefaults] integerForKey:IOSTOUCH_HUDFONT_DEFAULTS_KEY]);
+        }
         // the tray's FPS: its hold ring, and the frame rate kept (60 unless
         // switched), asked of the screen
         fpsRing = IOSTouch_MakeHoldRing(iosTouch_aButtons[BTN_TRAYFPS].radius);
@@ -2737,8 +2787,8 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             id keptHud = [[NSUserDefaults standardUserDefaults] objectForKey:IOSTOUCH_HUDOPACITY_DEFAULTS_KEY];
             iosHudGauge_SetOpacity(keptHud && [keptHud isKindOfClass:[NSNumber class]] ? [keptHud floatValue] : 1.0f);
         }
-        // BUTTONS' panel: OPACITY (its name, the slider, its value), HUD
-        // (the same, for the HUD's gauges), then MOVE & SIZE, a row each
+        // BUTTONS' panel: OPACITY (its name, the slider, its value), then
+        // MOVE & SIZE, a row each (and ICON)
         {
             // (ICON's choices: two or more, and iOS able to change the icon)
             NSArray* a = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"SWIconChoices"];
@@ -2763,27 +2813,8 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             opacityValue.textColor = [UIColor whiteColor];
             opacityValue.textAlignment = NSTextAlignmentRight;
             [opacityBack addSubview:opacityValue];
-            UILabel* hudName = [[UILabel alloc] initWithFrame:CGRectMake(12, pad + row, 74, row)];
-            hudName.text = @"HUD";
-            hudName.font = [UIFont boldSystemFontOfSize:12.0];
-            hudName.textColor = [UIColor colorWithWhite:1.0 alpha:0.85];
-            [opacityBack addSubview:hudName];
-            hudOpacityValue = [[UILabel alloc] initWithFrame:CGRectMake(w - 12 - 44, pad + row, 44, row)];
-            hudOpacityValue.font = [UIFont monospacedDigitSystemFontOfSize:13.0 weight:UIFontWeightSemibold];
-            hudOpacityValue.textColor = [UIColor whiteColor];
-            hudOpacityValue.textAlignment = NSTextAlignmentRight;
-            [opacityBack addSubview:hudOpacityValue];
-            hudOpacitySlider = [[UISlider alloc] initWithFrame:CGRectMake(86, pad + row + 5, w - 86 - 12 - 44 - 8, 30)];
-            hudOpacitySlider.minimumValue = IOSHUDGAUGE_OPACITY_MIN;
-            hudOpacitySlider.maximumValue = 1.0;
-            hudOpacitySlider.value = iosHudGauge_Opacity();
-            hudOpacitySlider.minimumTrackTintColor = [UIColor colorWithRed:0.47 green:0.78 blue:1.0 alpha:0.95];
-            [hudOpacitySlider addTarget:self action:@selector(hudOpacitySlid:) forControlEvents:UIControlEventValueChanged];
-            [hudOpacitySlider addTarget:self action:@selector(hudOpacityLifted:)
-                       forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
-            [opacityBack addSubview:hudOpacitySlider];
             moveSizeButton = [UIButton buttonWithType:UIButtonTypeCustom];
-            moveSizeButton.frame = CGRectMake(12, pad + 2 * row + 4, w - 24, row - 8);
+            moveSizeButton.frame = CGRectMake(12, pad + row + 4, w - 24, row - 8);
             [moveSizeButton setTitle:@"MOVE & SIZE" forState:UIControlStateNormal];
             moveSizeButton.titleLabel.font = [UIFont boldSystemFontOfSize:13.0];
             [moveSizeButton setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.9] forState:UIControlStateNormal];
@@ -2795,7 +2826,7 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
             [opacityBack addSubview:moveSizeButton];
             if (iosTouch_aIconChoices) {
                 // ICON: its name (a tap: the default icon), then the pictures
-                const CGFloat y = pad + 3 * row;
+                const CGFloat y = pad + 2 * row;
                 UIButton* iconName = [UIButton buttonWithType:UIButtonTypeCustom];
                 iconName.frame = CGRectMake(12, y, 70, row);
                 [iconName setTitle:@"ICON" forState:UIControlStateNormal];
@@ -2837,6 +2868,10 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
                 forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
         [opacityBack addSubview:opacitySlider];
         [self insertSubview:opacityBack aboveSubview:aButtonViews[IOSTOUCH_NUM_BUTTONS - 1]];
+        [self makeHudPanel];
+        // (the HUD's pills, under the buttons and the gauges' outlines)
+        iosHudPills_Attach((__bridge void*)self, (__bridge void*)(aGaugeBox[0] ? aGaugeBox[0] : aButtonViews[0]));
+        [self insertSubview:hudBack aboveSubview:opacityBack];
         // the tray's RUN: the stick's run marker's "^^", as big as there
         {
             const CGFloat r = iosTouch_aButtons[BTN_TRAYRUN].radius;
@@ -3348,11 +3383,63 @@ static void IOSTouch_AddStar(UIBezierPath* p, CGPoint c, CGFloat k)
 // buttons are laid out on the right and then mirrored)
 static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
 {
+    if (!iosHudGauge_Shows(IOSHUDGAUGE_RIGHT)) return 0; // (the HUD's pills instead, or none: FIRE keeps clear of them, -layoutSubviews)
     if (!iosTouch_bSwapped) return jkHud_IosGetRightGaugeRectPt(&g[0], &g[1], &g[2], &g[3]);
     float l[4] = { 0, 0, 0, 0 };
     if (!jkHud_IosGetLeftGaugeRectPt(&l[0], &l[1], &l[2], &l[3])) return 0;
     g[0] = (float)W - l[2]; g[1] = l[1]; g[2] = (float)W - l[0]; g[3] = l[3];
     return 1;
+}
+
+// The HUD's pills' normal places (iosHudPill_Homes, for the screen as it was
+// last laid out: -placePills)
+static iosHudGaugeRect_t iosTouch_aPillHome[IOSHUDGAUGE_NUM_PILLS];
+static int iosTouch_bPillHomes = 0;
+
+// a HUD piece's normal place (points), 0 if it isn't drawn (the dials only in
+// the CLASSIC look, the pills in SPLIT or STRIP)
+static int iosTouch_GaugeHome(int k, iosHudGaugeRect_t* pHome)
+{
+    if (!iosHudGauge_Shows(k)) return 0;
+    if (k >= IOSHUDGAUGE_PILL_LEFT) {
+        if (!iosTouch_bPillHomes) return 0;
+        *pHome = iosTouch_aPillHome[k - IOSHUDGAUGE_PILL_LEFT];
+        return 1;
+    }
+    return k == IOSHUDGAUGE_RIGHT ? jkHud_IosGetRightGaugeRectPt(&pHome->x0, &pHome->y0, &pHome->x1, &pHome->y1)
+                                  : jkHud_IosGetLeftGaugeRectPt(&pHome->x0, &pHome->y0, &pHome->x1, &pHome->y1);
+}
+
+// where a HUD piece is drawn now (as the game draws it: iosHudGauge_Place), 0 if it isn't
+static int iosTouch_GaugeRect(int k, CGRect* pRect)
+{
+    iosHudGaugeRect_t home, at;
+    if (!iosTouch_GaugeHome(k, &home)) return 0;
+    iosHudGauge_Place(k, &home, iosTouch_aGaugeSize[k], iosTouch_aGaugeDy[k], iosHudGauge_Top(), &at);
+    *pRect = CGRectMake(at.x0, at.y0, at.x1 - at.x0, at.y1 - at.y0);
+    return pRect->size.width > 0.0 && pRect->size.height > 0.0;
+}
+
+// FIRE and the buttons on its arc (circles at x, y, radius r) kept clear of
+// the HUD's pills: lifted until they are 14 pt above the one under them (SPLIT:
+// always, the pill on FIRE's side; STRIP: only where they would come over it
+// or within 14 pt of it); the lift FIRE needs, 0 none
+static CGFloat iosTouch_PillLift(CGFloat W, const CGFloat* x, const CGFloat* y, const CGFloat* r, int n)
+{
+    const int look = iosHudGauge_Look();
+    if (look != IOSHUDLOOK_SPLIT && look != IOSHUDLOOK_STRIP) return 0.0;
+    // (laid out on the right and mirrored when swapped: the pill on that side, mirrored too)
+    const int piece = look == IOSHUDLOOK_STRIP ? IOSHUDGAUGE_PILL_STRIP : iosTouch_bSwapped ? IOSHUDGAUGE_PILL_LEFT : IOSHUDGAUGE_PILL_RIGHT;
+    CGRect p;
+    if (!iosTouch_GaugeRect(piece, &p)) return 0.0;
+    if (iosTouch_bSwapped) p.origin.x = W - CGRectGetMaxX(p);
+    const CGFloat gap = 14.0;
+    CGFloat lift = 0.0;
+    for (int i = 0; i < n; i++) {
+        if (look == IOSHUDLOOK_STRIP && (x[i] + r[i] <= p.origin.x - gap || x[i] - r[i] >= CGRectGetMaxX(p) + gap)) continue;
+        lift = MAX(lift, y[i] + r[i] - (p.origin.y - gap));
+    }
+    return lift;
 }
 
 - (void)layoutSubviews
@@ -3402,6 +3489,26 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
         CGFloat rad = aArcDeg[i] * (CGFloat)M_PI / 180.0;
         iosTouch_aButtons[aArcBtn[i]].x = fire.x + arc * cos(rad);
         iosTouch_aButtons[aArcBtn[i]].y = fire.y - arc * sin(rad);
+    }
+    // (the HUD's pills: FIRE and its arc lifted clear of them, at their sizes as
+    // kept for this screen -- MOVE BUTTONS' are only read in -applyMoves, so
+    // they are read here first)
+    [self loadMoves];
+    [self placePills];
+    {
+        const int aLift[4] = { BTN_FIRE, BTN_DUCK, BTN_ACT, BTN_JUMP };
+        CGFloat lx[4], ly[4], lr[4];
+        for (int i = 0; i < 4; i++) {
+            const int bi = aLift[i];
+            lx[i] = iosTouch_aButtons[bi].x + iosTouch_aMoveX[bi]; // (laid out unswapped: the move as kept)
+            ly[i] = iosTouch_aButtons[bi].y + iosTouch_aMoveY[bi];
+            lr[i] = iosTouch_aBaseRadius[bi] > 0.0f ? iosTouch_aBaseRadius[bi] * iosTouch_aMoveSize[bi] : iosTouch_aButtons[bi].radius;
+        }
+        const CGFloat lift = iosTouch_PillLift(W, lx, ly, lr, 4);
+        if (lift > 0.0) {
+            fire.y -= lift;
+            for (int i = 0; i < 4; i++) iosTouch_aButtons[aLift[i]].y -= lift;
+        }
     }
 
     // The camera cutout, when it is on the right, as a capsule along the right
@@ -3683,6 +3790,10 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
         const CGFloat w = IOSTOUCH_OPACITY_W, h = IOSTOUCH_OPACITY_H;
         const CGFloat cx = MAX(MIN(iosTouch_aButtons[BTN_TRAYBUTTONS].x, right - w * 0.5), left + w * 0.5);
         opacityBack.frame = CGRectMake(round(cx - w * 0.5), round(trayLastY + 52 - 22.0), w, h);
+        // (HUD's under HUD, likewise, as tall as its rows shown)
+        const CGFloat hw = IOSTOUCH_HUD_W, hh = iosTouch_HudPanelH();
+        const CGFloat hx = MAX(MIN(iosTouch_aButtons[BTN_TRAYHUD].x, right - hw * 0.5), left + hw * 0.5);
+        hudBack.frame = CGRectMake(round(hx - hw * 0.5), round(trayLastY + 52 - 22.0), hw, hh);
     }
     // FORCE WHEEL by FORCE, under the right thumb with it. Every place round
     // FORCE is weighed (rings out from it, from straight up round towards the
@@ -3709,7 +3820,7 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
         iosTouchButton* w = &iosTouch_aButtons[BTN_WHEEL];
         iosTouchButton* f = &iosTouch_aButtons[BTN_FORCE];
         const CGFloat R = w->radius, topGap = IOSTOUCH_TOUCH_SLOP + IOSTOUCH_TOUCH_SLOP + 10.0;
-        UIView* aUnderTray[4] = { gyroOptBack, camRowBack, camOptBack, opacityBack };
+        UIView* aUnderTray[5] = { gyroOptBack, camRowBack, camOptBack, opacityBack, hudBack };
         CGFloat wheelR1;
         const CGPoint wc = iosTouch_WheelPlace(left, right, top, bottom, &wheelR1);
         // (everything as seen unswapped: x mirrored when swapped)
@@ -3843,9 +3954,9 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
     // widest stretch of game view that no button reaches into, all the way
     // down IOSTOUCH_TOPTEXT_DEPTH (stacked lines too), so that on a short
     // screen it never runs behind FORCE, DUCK or the rest
-    for (int k = 0; k < 6; k++) {
-        // (k 1..5: just under the tray's backing, or the row's)
-        UIView* aUnder[5] = { iosTouch_numTrayRows > 1 ? trayBack2 : trayBack, gyroOptBack, camRowBack, camOptBack, opacityBack };
+    for (int k = 0; k < 7; k++) {
+        // (k 1..6: just under the tray's backing, or the row's)
+        UIView* aUnder[6] = { iosTouch_numTrayRows > 1 ? trayBack2 : trayBack, gyroOptBack, camRowBack, camOptBack, opacityBack, hudBack };
         const CGFloat textTop = k == 0 ? top + 26 + iosTouch_aButtons[BTN_MENU].radius + IOSTOUCH_TOPTEXT_GAP
                                        : CGRectGetMaxY(aUnder[k - 1].frame) + IOSTOUCH_VERSION_H + IOSTOUCH_TOPTEXT_GAP; // (under the version readout)
         CGFloat half = MIN(W * 0.5 - (left + IOSTOUCH_TOPTEXT_SIDE), (right - IOSTOUCH_TOPTEXT_SIDE) - W * 0.5);
@@ -4032,6 +4143,7 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
                   || (i == BTN_TRAYVIEW && iosTouch_bShowView)
                   || (i == BTN_TRAYRUN && iosGame_IsAlwaysRun())
                   || (i == BTN_TRAYBUTTONS && iosTouch_optRow == IOSTOUCH_ROW_OPACITY)
+                  || (i == BTN_TRAYHUD && iosTouch_optRow == IOSTOUCH_ROW_HUD)
                   || (iosTouch_IsCamOptButton(i) && (iosTouch_cameraKinds & iosTouch_aButtons[i].bin))
                   || (i == BTN_CAMROW_PHOTO && iosTouch_bKindsOpen)
                   || (i == BTN_CAMROW_FREEZE && iosTouch_bFreezeOn)
@@ -4261,6 +4373,7 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
             if (s->button == BTN_TRAYGYRO) [self setRing:gyroOptRing progress:0.0];
             if (s->button == BTN_TRAYLOOK) [self setRing:lookRing progress:0.0];
             if (s->button == BTN_TRAYBUTTONS) [self setRing:opacityRing progress:0.0];
+            if (s->button == BTN_TRAYHUD) [self setRing:hudRing progress:0.0];
             if (s->button == BTN_TRAYFPS) [self setRing:fpsRing progress:0.0];
             if (s->button == BTN_TRAYLEVEL) {
                 [self endLevelPick:s]; // (closing the tray: no level)
@@ -4281,9 +4394,9 @@ static int iosTouch_LayoutGaugeRect(CGFloat W, float g[4])
 // on screen). The game's text there goes under it (layoutSubviews).
 - (void)placeVersionLabel
 {
-    UIView* aBelow[5] = { iosTouch_numTrayRows > 1 ? trayBack2 : trayBack, gyroOptBack, camRowBack, camOptBack, opacityBack };
+    UIView* aBelow[6] = { iosTouch_numTrayRows > 1 ? trayBack2 : trayBack, gyroOptBack, camRowBack, camOptBack, opacityBack, hudBack };
     CGFloat y = CGRectGetMaxY(aBelow[0].frame);
-    for (int k = 1; k < 5; k++) {
+    for (int k = 1; k < 6; k++) {
         if (!aBelow[k].hidden) y = MAX(y, CGRectGetMaxY(aBelow[k].frame));
     }
     [versionLabel sizeToFit];
@@ -5311,10 +5424,11 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
 {
     if (iosTouch_optRow == row) return;
     // (OPACITY's slider going away: the strength kept, however it was set)
-    if (iosTouch_optRow == IOSTOUCH_ROW_OPACITY) {
+    if (iosTouch_optRow == IOSTOUCH_ROW_OPACITY)
         [[NSUserDefaults standardUserDefaults] setFloat:iosTouch_opacity forKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
+    // (HUD's slider likewise)
+    if (iosTouch_optRow == IOSTOUCH_ROW_HUD)
         [[NSUserDefaults standardUserDefaults] setFloat:iosHudGauge_Opacity() forKey:IOSTOUCH_HUDOPACITY_DEFAULTS_KEY];
-    }
     iosTouch_optRow = row;
     if (row != IOSTOUCH_ROW_CAMERA) iosTouch_bKindsOpen = 0;
     gyroOptBack.hidden = row != IOSTOUCH_ROW_GYRO;
@@ -5325,7 +5439,8 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     for (int i = BTN_CAMOPT_FIRST; i <= BTN_CAMOPT_LAST; i++) aButtonViews[i].hidden = !iosTouch_bKindsOpen;
     opacityBack.hidden = row != IOSTOUCH_ROW_OPACITY;
     opacitySlider.value = iosTouch_opacity;
-    hudOpacitySlider.value = iosHudGauge_Opacity();
+    hudBack.hidden = row != IOSTOUCH_ROW_HUD;
+    if (row == IOSTOUCH_ROW_HUD) [self layoutHudPanel];
     if (row == IOSTOUCH_ROW_OPACITY) [self refreshIconThumbs];
     [self placeVersionLabel];
     [self releaseOptTouches];
@@ -5675,13 +5790,16 @@ static UIFont* IOSTouch_RoundedFont(CGFloat size, UIFontWeight weight)
     aButtonViews[BTN_TRAYCTRL].text = iosTouch_bSwapped ? @"CONTROLS\nSWAPPED" : @"CONTROLS\nNORMAL";
     aButtonViews[BTN_TRAYLOOK].text = [NSString stringWithFormat:@"LOOK\n%gx", (double)iosTouch_lookScale];
     aButtonViews[BTN_TRAYBUTTONS].text = @"BUTTONS";
+    static NSString* aHudName[IOSHUDLOOK_COUNT] = { [IOSHUDLOOK_SPLIT] = @"HUD\nSPLIT", [IOSHUDLOOK_STRIP] = @"HUD\nSTRIP",
+                                                    [IOSHUDLOOK_CLASSIC] = @"HUD\nCLASSIC", [IOSHUDLOOK_NONE] = @"HUD\nNONE" };
+    aButtonViews[BTN_TRAYHUD].text = aHudName[iosHudGauge_Look()];
     opacityValue.text = [NSString stringWithFormat:@"%d%%", (int)lroundf(iosTouch_opacity * 100.0f)];
     hudOpacityValue.text = [NSString stringWithFormat:@"%d%%", (int)lroundf(iosHudGauge_Opacity() * 100.0f)];
     aButtonViews[BTN_TRAYFPS].text = [NSString stringWithFormat:@"FPS\n%d", iosTouch_maxFps];
     // GYRO and SENS say what they are set to on a second line: at the size
     // of a two-line label, condensed so "ALWAYS" fits a circle this small,
     // and smaller where a line is longer ("CONTROLS"), inside the 1.5 pt border
-    static const int aTwoLine[] = { BTN_TRAYGYRO, BTN_TRAYLOOK, BTN_TRAYFPS, BTN_TRAYJUMP, BTN_TRAYCTRL, BTN_GYROOPT_MODE, BTN_GYROOPT_SENS, BTN_CAMROW_SELFIES, BTN_CAMROW_FREEZE };
+    static const int aTwoLine[] = { BTN_TRAYGYRO, BTN_TRAYLOOK, BTN_TRAYHUD, BTN_TRAYFPS, BTN_TRAYJUMP, BTN_TRAYCTRL, BTN_GYROOPT_MODE, BTN_GYROOPT_SENS, BTN_CAMROW_SELFIES, BTN_CAMROW_FREEZE };
     for (int k = 0; k < IOSTOUCH_COUNT(aTwoLine); k++) {
         const int i = aTwoLine[k];
         const CGFloat r = iosTouch_aButtons[i].radius;
@@ -5831,7 +5949,6 @@ static NSString* iosTouch_IconInUse(void)
 - (void)buttonsBackToNormal
 {
     [self setOpacity:1.0f keep:1];
-    [self setHudOpacity:1.0f keep:1];
     [self resetMoves];
     [self setOptRow:IOSTOUCH_ROW_NONE];
     iosGame_ShowMessageInPlace("Buttons back to normal: 100% opacity, every button and the HUD in its place and size");
@@ -5864,8 +5981,211 @@ static NSString* iosTouch_IconInUse(void)
     [self setOpacity:slider.value keep:1];
 }
 
-// The HUD's gauges at strength k (to its steps), the game drawing them so
-// from the next frame; the slider and HUD's value follow. Kept with bKeep.
+// ------------------------------------------------------------ HUD's panel
+
+static UIColor* IOSTouch_Gold(CGFloat a); // (with the level list's, below)
+
+// (the panel's chips: the shared standard's, radius 15)
+static UIButton* IOSTouch_HudChip(NSString* title, SEL action, id target, NSInteger tag)
+{
+    UIButton* b = [UIButton buttonWithType:UIButtonTypeCustom];
+    [b setTitle:title forState:UIControlStateNormal];
+    b.titleLabel.font = [UIFont boldSystemFontOfSize:11.0];
+    b.titleLabel.adjustsFontSizeToFitWidth = YES;
+    b.titleLabel.minimumScaleFactor = 0.7;
+    [b setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.92] forState:UIControlStateNormal];
+    b.layer.cornerRadius = 15.0;
+    b.layer.borderWidth = 1.0;
+    b.tag = tag;
+    [b addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
+    return b;
+}
+
+// HUD's panel: LOOK's chips, FONT's, the HUD's slider and its value, each
+// row's name a button (its row back), laid out by -layoutHudPanel
+- (void)makeHudPanel
+{
+    hudBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_HUD_W, 3 * IOSTOUCH_OPACITY_ROW_H + 8.0)];
+    hudBack.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
+    hudBack.layer.cornerRadius = 16.0;
+    hudBack.layer.borderWidth = 1.5;
+    hudBack.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.4].CGColor;
+    hudBack.hidden = YES;
+    static NSString* const aRowName[3] = { @"LOOK", @"FONT", @"HUD" };
+    for (int r = 0; r < 3; r++) {
+        UIButton* b = [UIButton buttonWithType:UIButtonTypeCustom];
+        [b setTitle:aRowName[r] forState:UIControlStateNormal];
+        b.titleLabel.font = [UIFont boldSystemFontOfSize:12.0];
+        b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+        [b setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.85] forState:UIControlStateNormal];
+        b.tag = r;
+        [b addTarget:self action:@selector(hudRowNameTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [hudBack addSubview:b];
+        aHudRowName[r] = b;
+    }
+    // (LOOK in the panel's order: SPLIT, STRIP, CLASSIC, NONE; the tag is the look's kept number)
+    static const int aLook[IOSHUDLOOK_COUNT] = { IOSHUDLOOK_SPLIT, IOSHUDLOOK_STRIP, IOSHUDLOOK_CLASSIC, IOSHUDLOOK_NONE };
+    static NSString* const aLookName[IOSHUDLOOK_COUNT] = { @"SPLIT", @"STRIP", @"CLASSIC", @"NONE" };
+    for (int i = 0; i < IOSHUDLOOK_COUNT; i++) {
+        aHudLookChip[i] = IOSTouch_HudChip(aLookName[i], @selector(hudLookChipTapped:), self, aLook[i]);
+        [hudBack addSubview:aHudLookChip[i]];
+    }
+    aHudFontChip[0] = IOSTouch_HudChip(@"DIGITAL", @selector(hudFontChipTapped:), self, IOSHUDPILLS_FONT_DIGITAL);
+    aHudFontChip[1] = IOSTouch_HudChip(@"MODERN", @selector(hudFontChipTapped:), self, IOSHUDPILLS_FONT_MODERN);
+    [hudBack addSubview:aHudFontChip[0]];
+    [hudBack addSubview:aHudFontChip[1]];
+    hudOpacityValue = [[UILabel alloc] initWithFrame:CGRectZero];
+    hudOpacityValue.font = [UIFont monospacedDigitSystemFontOfSize:13.0 weight:UIFontWeightSemibold];
+    hudOpacityValue.textColor = [UIColor whiteColor];
+    hudOpacityValue.textAlignment = NSTextAlignmentRight;
+    [hudBack addSubview:hudOpacityValue];
+    hudOpacitySlider = [[UISlider alloc] initWithFrame:CGRectZero];
+    hudOpacitySlider.minimumValue = IOSHUDGAUGE_OPACITY_MIN;
+    hudOpacitySlider.maximumValue = 1.0;
+    hudOpacitySlider.value = iosHudGauge_Opacity();
+    hudOpacitySlider.minimumTrackTintColor = [UIColor colorWithRed:0.47 green:0.78 blue:1.0 alpha:0.95];
+    [hudOpacitySlider addTarget:self action:@selector(hudOpacitySlid:) forControlEvents:UIControlEventValueChanged];
+    [hudOpacitySlider addTarget:self action:@selector(hudOpacityLifted:)
+               forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+    [hudBack addSubview:hudOpacitySlider];
+    [self layoutHudPanel];
+}
+
+// HUD's panel's height for the rows the look shows
+static CGFloat iosTouch_HudPanelH(void)
+{
+    return iosTouch_HudRows() * IOSTOUCH_OPACITY_ROW_H + 8.0;
+}
+
+// HUD's rows as the look has them (hidden ones closed up), the chosen chips
+// gold, the others white
+- (void)layoutHudPanel
+{
+    if (!hudBack) return;
+    const CGFloat w = IOSTOUCH_HUD_W, row = IOSTOUCH_OPACITY_ROW_H, pad = 4.0, x0 = 90.0, gap = 6.0;
+    CGRect f = hudBack.frame;
+    f.size = CGSizeMake(w, iosTouch_HudPanelH());
+    hudBack.frame = f;
+    int k = 0;
+    for (int r = 0; r < 3; r++) {
+        const int bShown = iosTouch_HudRowShown(r);
+        const CGFloat y = pad + k * row;
+        aHudRowName[r].hidden = !bShown;
+        aHudRowName[r].frame = CGRectMake(12, y, 74, row);
+        if (r == 0) {
+            const CGFloat cw = floor((w - x0 - 12 - gap * (IOSHUDLOOK_COUNT - 1)) / IOSHUDLOOK_COUNT);
+            for (int i = 0; i < IOSHUDLOOK_COUNT; i++) aHudLookChip[i].frame = CGRectMake(x0 + i * (cw + gap), y + 5, cw, 30);
+        }
+        else if (r == 1) {
+            const CGFloat cw = floor((w - x0 - 12 - gap) / 2);
+            for (int i = 0; i < 2; i++) {
+                aHudFontChip[i].frame = CGRectMake(x0 + i * (cw + gap), y + 5, cw, 30);
+                aHudFontChip[i].hidden = !bShown;
+            }
+        }
+        else {
+            hudOpacityValue.frame = CGRectMake(w - 12 - 44, y, 44, row);
+            hudOpacitySlider.frame = CGRectMake(x0 - 4, y + 5, w - (x0 - 4) - 12 - 44 - 8, 30);
+            hudOpacityValue.hidden = hudOpacitySlider.hidden = !bShown;
+        }
+        if (bShown) k++;
+    }
+    for (int i = 0; i < IOSHUDLOOK_COUNT; i++) {
+        const int bOn = aHudLookChip[i].tag == iosHudGauge_Look();
+        aHudLookChip[i].backgroundColor = bOn ? IOSTouch_Gold(0.45) : [UIColor colorWithWhite:1.0 alpha:0.1];
+        aHudLookChip[i].layer.borderColor = bOn ? IOSTouch_Gold(1.0).CGColor : [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+    }
+    for (int i = 0; i < 2; i++) {
+        const int bOn = aHudFontChip[i].tag == iosHudPills_Font();
+        aHudFontChip[i].backgroundColor = bOn ? IOSTouch_Gold(0.45) : [UIColor colorWithWhite:1.0 alpha:0.1];
+        aHudFontChip[i].layer.borderColor = bOn ? IOSTouch_Gold(1.0).CGColor : [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+    }
+    hudOpacitySlider.value = iosHudGauge_Opacity();
+}
+
+// The HUD's look: kept, handed to the game, the pills and FIRE's cluster laid
+// out for it, the panel's rows and the tray's label following
+- (void)setHudLook:(int)look
+{
+    iosHudGauge_SetLook(look);
+    [[NSUserDefaults standardUserDefaults] setInteger:iosHudGauge_Look() forKey:IOSTOUCH_HUDLOOK_DEFAULTS_KEY];
+    [self hudChanged];
+}
+
+- (void)setHudFont:(int)font
+{
+    iosHudPills_SetFont(font);
+    [[NSUserDefaults standardUserDefaults] setInteger:iosHudPills_Font() forKey:IOSTOUCH_HUDFONT_DEFAULTS_KEY];
+    [self hudChanged]; // (the pills' widths follow the font)
+}
+
+// (after a change of look or font: everything that goes by them)
+- (void)hudChanged
+{
+    [self layoutHudPanel];
+    [self refreshGyroLabels];
+    [self setNeedsLayout];
+    [self layoutIfNeeded]; // (at once: FIRE and its buttons over the pills, the panel's place)
+    [self placeGaugeBoxes];
+    [self placeVersionLabel];
+    if (iosTouch_bPadMasked) [self applyPadMask];
+}
+
+- (void)hudLookChipTapped:(UIButton*)b
+{
+    if (iosTouch_optRow != IOSTOUCH_ROW_HUD || !iosTouch_bTrayOpen) return;
+    if ((int)b.tag == iosHudGauge_Look()) return;
+    [runTick selectionChanged];
+    [self setHudLook:(int)b.tag];
+}
+
+- (void)hudFontChipTapped:(UIButton*)b
+{
+    if (iosTouch_optRow != IOSTOUCH_ROW_HUD || !iosTouch_bTrayOpen) return;
+    if ((int)b.tag == iosHudPills_Font()) return;
+    [runTick selectionChanged];
+    [self setHudFont:(int)b.tag];
+}
+
+// A row's name tapped: that row back to its default, a word and a haptic
+- (void)hudRowNameTapped:(UIButton*)b
+{
+    if (iosTouch_optRow != IOSTOUCH_ROW_HUD || !iosTouch_bTrayOpen) return;
+    if (b.tag == 0) {
+        [self setHudLook:IOSHUDLOOK_DEFAULT];
+        iosGame_ShowMessageInPlace("HUD look back to CLASSIC");
+    }
+    else if (b.tag == 1) {
+        [self setHudFont:IOSHUDPILLS_FONT_DIGITAL];
+        iosGame_ShowMessageInPlace("HUD font back to DIGITAL");
+    }
+    else {
+        [self setHudOpacity:1.0f keep:1];
+        iosGame_ShowMessageInPlace("HUD opacity back to 100%");
+    }
+    static UIImpactFeedbackGenerator* pTap = nil;
+    if (!pTap) pTap = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+    [pTap impactOccurred];
+}
+
+// HUD held: everything back (CLASSIC, DIGITAL, 100%), the panel closed, a
+// word and a success haptic (the lift then doesn't open or close it)
+- (void)hudBackToDefaults
+{
+    [self setHudOpacity:1.0f keep:1];
+    iosHudPills_SetFont(IOSHUDPILLS_FONT_DIGITAL);
+    [[NSUserDefaults standardUserDefaults] setInteger:IOSHUDPILLS_FONT_DIGITAL forKey:IOSTOUCH_HUDFONT_DEFAULTS_KEY];
+    [self setHudLook:IOSHUDLOOK_DEFAULT];
+    if (iosTouch_optRow == IOSTOUCH_ROW_HUD) [self setOptRow:IOSTOUCH_ROW_NONE];
+    iosGame_ShowMessageInPlace("HUD back to the defaults: classic, digital, 100% opacity");
+    static UINotificationFeedbackGenerator* pDone = nil;
+    if (!pDone) pDone = [[UINotificationFeedbackGenerator alloc] init];
+    [pDone notificationOccurred:UINotificationFeedbackTypeSuccess];
+}
+
+// The HUD at strength k (to its steps): the game drawing its gauges so from
+// the next frame, the pills at once; the slider and HUD's value follow. Kept
+// with bKeep.
 - (void)setHudOpacity:(float)k keep:(int)bKeep
 {
     iosHudGauge_SetOpacity(k);
@@ -5877,7 +6197,7 @@ static NSString* iosTouch_IconInUse(void)
 // HUD's slider moved, and lifted: as OPACITY's (only while the panel is out)
 - (void)hudOpacitySlid:(UISlider*)slider
 {
-    if (iosTouch_optRow != IOSTOUCH_ROW_OPACITY || !iosTouch_bTrayOpen) {
+    if (iosTouch_optRow != IOSTOUCH_ROW_HUD || !iosTouch_bTrayOpen) {
         slider.value = iosHudGauge_Opacity();
         return;
     }
@@ -5886,7 +6206,7 @@ static NSString* iosTouch_IconInUse(void)
 
 - (void)hudOpacityLifted:(UISlider*)slider
 {
-    if (iosTouch_optRow != IOSTOUCH_ROW_OPACITY || !iosTouch_bTrayOpen) {
+    if (iosTouch_optRow != IOSTOUCH_ROW_HUD || !iosTouch_bTrayOpen) {
         slider.value = iosHudGauge_Opacity();
         return;
     }
@@ -5897,6 +6217,7 @@ static NSString* iosTouch_IconInUse(void)
 - (CAShapeLayer*)trayHoldRing:(int)button
 {
     return button == BTN_TRAYGYRO ? gyroOptRing : button == BTN_TRAYLOOK ? lookRing : button == BTN_TRAYBUTTONS ? opacityRing
+         : button == BTN_TRAYHUD ? hudRing
          : button == BTN_TRAYFPS ? fpsRing : camOptRing;
 }
 
@@ -5974,13 +6295,17 @@ static NSString* iosTouch_IconInUse(void)
         // its panel, under the tray; tapped again, away
         [self setOptRow:(iosTouch_optRow == IOSTOUCH_ROW_OPACITY ? IOSTOUCH_ROW_NONE : IOSTOUCH_ROW_OPACITY)];
     }
+    else if (kind == KIND_HUDPANEL) {
+        // HUD's panel likewise (opening one closes the other)
+        [self setOptRow:(iosTouch_optRow == IOSTOUCH_ROW_HUD ? IOSTOUCH_ROW_NONE : IOSTOUCH_ROW_HUD)];
+    }
     else if (kind == KIND_JUMPSTYLE) {
         iosTouch_jumpStyle = (iosTouch_jumpStyle + 1) % IOSGAME_JUMP_NUM_STYLES;
         iosGame_SetForceJumpStyle(iosTouch_jumpStyle);
         [[NSUserDefaults standardUserDefaults] setInteger:iosTouch_jumpStyle forKey:IOSTOUCH_JUMPSTYLE_DEFAULTS_KEY];
         [self refreshGyroLabels];
     }
-    if (kind == KIND_GYRO || kind == KIND_JUMPSTYLE || kind == KIND_CONTROLS || kind == KIND_LOOKSPEED || kind == KIND_OPACITY)
+    if (kind == KIND_GYRO || kind == KIND_JUMPSTYLE || kind == KIND_CONTROLS || kind == KIND_LOOKSPEED || kind == KIND_OPACITY || kind == KIND_HUDPANEL)
         [self refreshButtonLooks]; // (the tray stays, for another tap)
     else [self setTrayOpen:0];
 }
@@ -6541,6 +6866,7 @@ static void iosTouch_ReadWheelSlices(int kind)
         if (s->role == ROLE_BUTTON && s->button == BTN_TRAYCAM) [self setRing:camOptRing progress:0.0];
         if (s->role == ROLE_BUTTON && s->button == BTN_TRAYLOOK) [self setRing:lookRing progress:0.0];
         if (s->role == ROLE_BUTTON && s->button == BTN_TRAYBUTTONS) [self setRing:opacityRing progress:0.0];
+        if (s->role == ROLE_BUTTON && s->button == BTN_TRAYHUD) [self setRing:hudRing progress:0.0];
         if (s->role == ROLE_BUTTON && s->button == BTN_TRAYFPS) [self setRing:fpsRing progress:0.0];
         if (s->role == ROLE_STICK) {
             iosTouch_bStickActive = 0;
@@ -6848,6 +7174,11 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
             s->role = ROLE_IGNORED;
             continue;
         }
+        // (HUD's likewise, beside its chips and slider)
+        if (iosTouch_optRow == IOSTOUCH_ROW_HUD && CGRectContainsPoint(hudBack.frame, p)) {
+            s->role = ROLE_IGNORED;
+            continue;
+        }
         s->button = [self buttonAt:p];
         // An open tray closes at a touch anywhere else, which then does what
         // it would anyway -- except on MENU, where it only closes the tray
@@ -6856,7 +7187,8 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
         // there opens its row instead; OPACITY's own button leaves its
         // slider for the lift, which closes it, or the hold)
         if (iosTouch_optRow != IOSTOUCH_ROW_NONE && !iosTouch_IsOptButton(s->button)
-            && !(iosTouch_optRow == IOSTOUCH_ROW_OPACITY && s->button == BTN_TRAYBUTTONS))
+            && !(iosTouch_optRow == IOSTOUCH_ROW_OPACITY && s->button == BTN_TRAYBUTTONS)
+            && !(iosTouch_optRow == IOSTOUCH_ROW_HUD && s->button == BTN_TRAYHUD))
             [self setOptRow:IOSTOUCH_ROW_NONE];
         if (iosTouch_bTrayOpen && !iosTouch_IsTrayButton(s->button) && !iosTouch_IsOptButton(s->button)) {
             [self setTrayOpen:0];
@@ -7070,7 +7402,9 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
                 s->last = p;
                 [self dragGauge:s];
                 [moveThump impactOccurred];
+                const int bPill = s->button >= IOSHUDGAUGE_PILL_LEFT;
                 memset(s, 0, sizeof(*s));
+                if (bPill) [self pillsMoved]; // (FIRE follows it)
                 continue;
             }
             if (s->role == ROLE_AUTOPLAY) {
@@ -7314,6 +7648,7 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
                 if (s->button == BTN_TRAYGYRO) [self setRing:gyroOptRing progress:0.0];
                 if (s->button == BTN_TRAYLOOK) [self setRing:lookRing progress:0.0];
                 if (s->button == BTN_TRAYBUTTONS) [self setRing:opacityRing progress:0.0];
+                if (s->button == BTN_TRAYHUD) [self setRing:hudRing progress:0.0];
                 if (s->button == BTN_TRAYFPS) [self setRing:fpsRing progress:0.0];
                 if (s->button == BTN_CAMERA) [self setRing:cameraRing progress:0.0];
             }
@@ -7869,6 +8204,18 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
                 [self setRing:opacityRing progress:MIN((CGFloat)((now - s->tDown) / IOSTOUCH_MENU_HOLD), 1.0)];
             }
         }
+        else if (s->button == BTN_TRAYHUD && !s->bFired && iosTouch_bTrayOpen) {
+            // The tray's HUD held still: the HUD back to its defaults (the
+            // lift then doesn't open or close its panel)
+            if (known - s->tDown >= IOSTOUCH_MENU_HOLD) {
+                s->bFired = 1;
+                [self setRing:hudRing progress:0.0];
+                [self hudBackToDefaults];
+            }
+            else {
+                [self setRing:hudRing progress:MIN((CGFloat)((now - s->tDown) / IOSTOUCH_MENU_HOLD), 1.0)];
+            }
+        }
         else if (iosTouch_IsRowOpener(s->button) && !s->bFired && iosTouch_bTrayOpen
                  && (s->button != BTN_TRAYGYRO || iosTouch_GyroAvailable())) {
             // The tray's camera switch or GYRO held still: its row opens (the
@@ -8077,6 +8424,7 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
     [self setRing:camOptRing progress:0.0];
     [self setRing:lookRing progress:0.0];
     [self setRing:opacityRing progress:0.0];
+    [self setRing:hudRing progress:0.0];
     [self setRing:fpsRing progress:0.0];
     [self setRing:cameraRing progress:0.0];
     [self setRing:wheelRing progress:0.0];
@@ -8319,6 +8667,11 @@ static NSSet* iosTouch_PointerTouchesPassed(NSSet<UITouch*>* touches)
         const CGRect pf = [self itemPic:(k ? IOSITEMICONS_IR : IOSITEMICONS_LIGHT) onButton:b];
         [p appendPath:[UIBezierPath bezierPathWithRect:CGRectInset(pf, -4.0, -4.0)]];
     }
+    for (int k = IOSHUDGAUGE_PILL_LEFT; k < IOSHUDGAUGE_COUNT; k++) {
+        // (the HUD's pills, as the game's own HUD shows through)
+        float x0, y0, x1, y1;
+        if (iosHudPills_ShownRect(k, &x0, &y0, &x1, &y1)) [p appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(x0, y0, x1 - x0, y1 - y0)]];
+    }
     if (!sceneHint.hidden) [p appendPath:[UIBezierPath bezierPathWithRect:sceneHint.frame]];         // (one of the level's scenes:
     if (!sceneSkipping.hidden) [p appendPath:[UIBezierPath bezierPathWithRect:sceneSkipping.frame]]; // its hint, "Skipping...")
     [CATransaction begin];
@@ -8468,6 +8821,7 @@ static int iosTouch_MoveShows(int b)
     if (@available(iOS 11.0, *)) in = self.safeAreaInsets;
     iosHudGauge_SetTop((float)MAX(in.top, 0.0));
     for (int k = 0; k < IOSHUDGAUGE_COUNT; k++) iosHudGauge_Set(k, iosTouch_aGaugeDy[k], iosTouch_aGaugeSize[k]);
+    [self placePills];
     [self placeGaugeBoxes];
     // (a drag under way when the screen changed: let go of)
     for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
@@ -8476,21 +8830,23 @@ static int iosTouch_MoveShows(int b)
     }
 }
 
-// a gauge's normal place as the game has it (points), 0 if there's no HUD
-static int iosTouch_GaugeHome(int k, iosHudGaugeRect_t* pHome)
+// The HUD's pills where they go (their homes for this screen, moved and sized
+// as kept), shown while the look has them
+- (void)placePills
 {
-    return k == IOSHUDGAUGE_RIGHT ? jkHud_IosGetRightGaugeRectPt(&pHome->x0, &pHome->y0, &pHome->x1, &pHome->y1)
-                                  : jkHud_IosGetLeftGaugeRectPt(&pHome->x0, &pHome->y0, &pHome->x1, &pHome->y1);
-}
-
-// where a gauge is drawn now (as the game draws it: iosHudGauge_Place), 0 if there's no HUD
-static int iosTouch_GaugeRect(int k, CGRect* pRect)
-{
-    iosHudGaugeRect_t home, at;
-    if (!iosTouch_GaugeHome(k, &home)) return 0;
-    iosHudGauge_Place(k, &home, iosTouch_aGaugeSize[k], iosTouch_aGaugeDy[k], iosHudGauge_Top(), &at);
-    *pRect = CGRectMake(at.x0, at.y0, at.x1 - at.x0, at.y1 - at.y0);
-    return pRect->size.width > 0.0 && pRect->size.height > 0.0;
+    const CGFloat W = self.bounds.size.width, H = self.bounds.size.height;
+    UIEdgeInsets in = UIEdgeInsetsZero;
+    if (@available(iOS 11.0, *)) in = self.safeAreaInsets;
+    iosHudGauge_SetTop((float)MAX(in.top, 0.0));
+    iosHudPill_Homes((float)W, (float)H, (float)in.left, (float)in.top, (float)in.right, (float)in.bottom,
+                     iosHudPills_NumberWidth(iosHudPills_Font()), iosTouch_aPillHome);
+    iosTouch_bPillHomes = W > 0.0 && H > 0.0;
+    for (int k = IOSHUDGAUGE_PILL_LEFT; k <= IOSHUDGAUGE_PILL_STRIP; k++) {
+        CGRect r = CGRectZero;
+        const int bShown = iosTouch_GaugeRect(k, &r);
+        iosHudPills_Place(k, (float)r.origin.x, (float)r.origin.y, (float)CGRectGetMaxX(r), (float)CGRectGetMaxY(r), bShown);
+    }
+    if (iosTouch_bPadMasked) [self applyPadMask];
 }
 
 // The gauges' outlines while editing: each where the game draws it (gold
@@ -8563,7 +8919,23 @@ static int iosTouch_GaugeRect(int k, CGRect* pRect)
         iosTouch_aGaugeDy[k] = iosHudGauge_Place(k, &home, iosTouch_aGaugeSize[k], iosTouch_aGaugeDy[k], iosHudGauge_Top(), &at);
         iosHudGauge_Set(k, iosTouch_aGaugeDy[k], iosTouch_aGaugeSize[k]);
     }
+    if (k >= IOSHUDGAUGE_PILL_LEFT) {
+        [self placePills];
+        // (FIRE follows a pill: laid out again, but not while one is being
+        // dragged -- a layout lets go of drags; it is when let go)
+        if ([self heldGauge] < 0) [self pillsMoved];
+    }
     [self placeGaugeBoxes];
+}
+
+// a pill moved or sized: the buttons round FIRE laid out again over it
+- (void)pillsMoved
+{
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    [self setNeedsLayout];
+    [self layoutIfNeeded];
+    [CATransaction commit];
 }
 
 // A button drawn at its size: the whole button scaled (its round, edge,
@@ -8841,7 +9213,7 @@ static int iosTouch_GaugeRect(int k, CGRect* pRect)
     }
     if (iosTouch_pBurstTouch) [self endBurst];
     CAShapeLayer* aRing[] = { saveRing, loadRing, menuRing, wheelRing, weaponRing, lastRing, saberRing, cheatRing, cameraRing,
-                              levelRing, camOptRing, gyroOptRing, lookRing, opacityRing, fpsRing };
+                              levelRing, camOptRing, gyroOptRing, lookRing, opacityRing, hudRing, fpsRing };
     for (int k = 0; k < IOSTOUCH_COUNT(aRing); k++) [self setRing:aRing[k] progress:0.0];
     iosTouch_RecomputeKeys();
 }
@@ -9047,6 +9419,13 @@ static int iosTouch_GaugeRect(int k, CGRect* pRect)
     const float was = b >= 0 ? iosTouch_aMoveSize[b] : IOSTouchLayout_CommonSize(iosTouch_aMoveSize, NULL, BTN_MOVE_COUNT);
     if (k == was) return;
     IOSTouchLayout_SetSize(iosTouch_aMoveSize, NULL, BTN_MOVE_COUNT, b, k);
+    if (b < 0) {
+        // (ALL: the HUD's pills too, not the round dials)
+        for (int g = IOSHUDGAUGE_PILL_LEFT; g < IOSHUDGAUGE_COUNT; g++) {
+            iosTouch_aGaugeSize[g] = k;
+            iosHudGauge_Set(g, iosTouch_aGaugeDy[g], k);
+        }
+    }
     [self showMoveSize];
     [runTick selectionChanged];
     [CATransaction begin];
@@ -9467,6 +9846,39 @@ static UIView* iosTouch_GetHostView(void)
 // Whether the overlay is wanted: gameplay controls active and no cutscene
 // playing -- and not over a GUI menu either, e.g. the objectives screen at
 // level start waits for Ok while gameplay controls are already active.
+// The HUD's pills, each frame: shown while the game draws its HUD (it counts
+// the frames it would draw the dials in: jkHud_IosDialFrames; not in a menu,
+// CAMERA's photo views, AUTOPLAY with HUD OFF), what they show from the game
+static void iosTouch_TickPills(int bWant)
+{
+    static unsigned int lastFrames = 0;
+    static int stale = 99;
+    const unsigned int n = jkHud_IosDialFrames();
+    if (n != lastFrames) {
+        lastFrames = n;
+        stale = 0;
+    }
+    else if (stale < 99) stale++;
+    const int bWas = iosHudPills_ShownRect(IOSHUDGAUGE_PILL_LEFT, NULL, NULL, NULL, NULL)
+                     | iosHudPills_ShownRect(IOSHUDGAUGE_PILL_RIGHT, NULL, NULL, NULL, NULL)
+                     | iosHudPills_ShownRect(IOSHUDGAUGE_PILL_STRIP, NULL, NULL, NULL, NULL);
+    iosGameHud hud;
+    const int bHud = bWant && stale <= 2 && iosTouch_selfieStage == IOSTOUCH_SELFIE_NONE && !iosTouch_bFreezing && !iosTouch_bCinema
+                     && iosGame_GetHud(&hud);
+    iosHudPills_Update(bHud ? &hud : NULL, iosHudGauge_StepOpacity(iosHudGauge_Opacity()));
+    const int bNow = iosHudPills_ShownRect(IOSHUDGAUGE_PILL_LEFT, NULL, NULL, NULL, NULL)
+                     | iosHudPills_ShownRect(IOSHUDGAUGE_PILL_RIGHT, NULL, NULL, NULL, NULL)
+                     | iosHudPills_ShownRect(IOSHUDGAUGE_PILL_STRIP, NULL, NULL, NULL, NULL);
+    if (bNow != bWas && iosTouch_bPadMasked) [iosTouch_pOverlay applyPadMask];
+}
+
+// CAMERA's HUD + buttons photo: the pills are drawn into the frame itself
+// (iosCapture_pfnDrawOverHud), so left out of the overlay's drawing over it
+void iosTouch_HidePillsForPhoto(int bHide)
+{
+    iosHudPills_HideForPhoto(bHide);
+}
+
 static int iosTouch_WantOverlay(void)
 {
     return stdControl_bControlsActive && !jkCutscene_isRendering && !jkGuiRend_IsMenuActive();
@@ -9520,6 +9932,8 @@ static void iosTouch_UpdateInPool(void)
         [iosTouch_pOverlay resetAll]; // touches on a hidden view never end; start clean
         if (!bWant) [iosTouch_pOverlay retryItemPics]; // (icons not to be had: tried again as it next shows)
     }
+    iosTouch_TickPills(bWant);
+
     // The game's own tiles for the field light and the IR goggles left to
     // LIGHT and IR while their pictures are up (-standsIn:); the text
     // buttons, or the overlay hidden, the game's own
@@ -9621,7 +10035,7 @@ int iosTouch_GetTopTextRectPt(float* pTop, float* pLeft, float* pRight)
     const float* pText = iosTouch_aTopText;
     if (iosTouch_bTrayOpen && iosTouch_pOverlay && !iosTouch_pOverlay.hidden) {
         const int k = iosTouch_optRow == IOSTOUCH_ROW_CAMERA ? (iosTouch_bKindsOpen ? 3 : 2) : iosTouch_optRow == IOSTOUCH_ROW_GYRO ? 1
-                    : iosTouch_optRow == IOSTOUCH_ROW_OPACITY ? 4 : 0;
+                    : iosTouch_optRow == IOSTOUCH_ROW_OPACITY ? 4 : iosTouch_optRow == IOSTOUCH_ROW_HUD ? 5 : 0;
         pText = iosTouch_aTopTextTray[k];
     }
     *pTop = pText[0];
