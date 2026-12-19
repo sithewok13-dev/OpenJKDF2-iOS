@@ -319,6 +319,8 @@ static int iwp_LoadModel(const char* text, iwpModel* m, const char* const* skipN
         if (iwp_Starts(l, "MATERIALS")) {
             int n = atoi(l + 9);
             if (n < 0 || n > 4096) { bOk = 0; break; }
+            free(m->aMat); // (a second list: the last one kept)
+            m->nMats = 0;
             m->aMat = (char (*)[64])calloc((size_t)(n ? n : 1), 64);
             if (!m->aMat) { bOk = 0; break; }
             m->nMats = n;
@@ -373,6 +375,8 @@ static int iwp_LoadModel(const char* text, iwpModel* m, const char* const* skipN
             iwpRawMesh* me = &aMesh[nMesh - 1];
             int n = atoi(l + 5);
             if (n < 0 || n > 100000) { bOk = 0; break; }
+            free(me->fMat); free(me->fN); free(me->fStart); free(me->fEl); free(me->fIdx); // (a second list: the last one kept)
+            me->nf = 0;
             me->fMat = (int*)calloc((size_t)(n ? n : 1), sizeof(int));
             me->fN = (int*)calloc((size_t)(n ? n : 1), sizeof(int));
             me->fStart = (int*)calloc((size_t)(n ? n : 1), sizeof(int));
@@ -401,6 +405,8 @@ static int iwp_LoadModel(const char* text, iwpModel* m, const char* const* skipN
         else if (iwp_Starts(l, "HIERARCHY NODES")) {
             int n = atoi(l + 15);
             if (n < 0 || n > 4096) { bOk = 0; break; }
+            free(aNode); // (a second list: the last one kept)
+            nNode = 0;
             aNode = (iwpNode*)calloc((size_t)(n ? n : 1), sizeof(iwpNode));
             if (!aNode) { bOk = 0; break; }
             nNode = n;
@@ -423,6 +429,7 @@ static int iwp_LoadModel(const char* text, iwpModel* m, const char* const* skipN
     free(copy);
     if (bOk && !nNode) {
         // (no hierarchy: every mesh as it is)
+        free(aNode); // (an empty list's)
         aNode = (iwpNode*)calloc((size_t)(nMesh ? nMesh : 1), sizeof(iwpNode));
         if (!aNode) bOk = 0;
         for (int k = 0; bOk && k < nMesh; k++) {
@@ -1130,6 +1137,7 @@ static int iwp_MakeOne(const iosWeaponPicsFiles* f, const iwpSpec* s, const floa
     if (s->kind == IWP_SCOPE) {
         // the scope's triangles added at its place on the rifle, its materials after the rifle's
         iwpModel sc;
+        memset(&sc, 0, sizeof(sc)); // (left as it is when its file isn't there)
         iwpTex* aTex2 = NULL;
         if (iwp_LoadModelFile(f, "scpe", &sc, NULL, 0, NULL, 0, 0) && iwp_LoadTexes(f, &sc, pal, &aTex2)) {
             iwpTex* both = (iwpTex*)realloc(aTex, sizeof(iwpTex) * (size_t)(nTex + sc.nMats + 1));
