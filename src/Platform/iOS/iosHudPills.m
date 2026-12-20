@@ -332,23 +332,24 @@ static void DrawBatteryGlyph(CGContextRef c, CGFloat x, CGFloat y, CGFloat w, CG
     for (int i = 0; i < 3; i++) FillRoundRect(c, CGRectMake(x + ip + i * (sw + g), y + ip, sw, h - 2 * ip), 1.2 * u);
 }
 
-// The Force and the battery, w wide from x: the badge and the bar above, the
-// glyph and six marks below (the mockup's 5)
+// The battery and the Force, w wide from x: the glyph and six marks above, the
+// badge and the bar below (the original dial's order: battery on top, Force
+// at the bottom; the owner's call)
 static void DrawForceBattery(CGContextRef c, CGFloat x, CGFloat w, CGFloat cy, CGFloat u, const iosGameHud* v)
 {
     const CGFloat r1 = cy - 12.0 * u, r2 = cy + 12.0 * u, iw = 22.0 * u, bx = x + iw + 10.0 * u;
-    DrawForceBadge(c, x - 1.0 * u, r1 - 11.0 * u, 22.0 * u, u);
+    DrawForceBadge(c, x - 1.0 * u, r2 - 11.0 * u, 22.0 * u, u);
     static const CGFloat aOrange[2][3] = { { 1.0, 92 / 255.0, 0.0 }, { 1.0, 200 / 255.0, 60 / 255.0 } };
     static const CGFloat aSurge[2][3] = { { 1.0, 222 / 255.0, 140 / 255.0 }, { 1.0, 250 / 255.0, 215 / 255.0 } };
     const CGFloat (*col)[3] = v->bSurge ? aSurge : aOrange;
-    DrawBar(c, CGRectMake(bx, r1 - 3.0 * u, x + w - bx, 6.0 * u), v->bSurge ? 1.0 : v->mana, col[0], col[1]);
-    DrawBatteryGlyph(c, x + (iw - 21.0 * u) / 2 + 1.0 * u, r2 - 6.0 * u, 21.0 * u, 12.0 * u, u);
+    DrawBar(c, CGRectMake(bx, r2 - 3.0 * u, x + w - bx, 6.0 * u), v->bSurge ? 1.0 : v->mana, col[0], col[1]);
+    DrawBatteryGlyph(c, x + (iw - 21.0 * u) / 2 + 1.0 * u, r1 - 6.0 * u, 21.0 * u, 12.0 * u, u);
     const int n = 6;
     const CGFloat g = 4.0 * u, mw = (x + w - bx - (n - 1) * g) / n;
     const int lit = v->battery <= 0 ? 0 : (int)ceil(v->battery * (double)n / 200.0 - 1e-6);
     for (int i = 0; i < n; i++) {
         SetFill(c, 140, 236, 80, i < lit ? 1.0 : 50.0 / 255.0);
-        FillRoundRect(c, CGRectMake(bx + i * (mw + g), r2 - 3.0 * u, mw, 6.0 * u), 3.0 * u);
+        FillRoundRect(c, CGRectMake(bx + i * (mw + g), r1 - 3.0 * u, mw, 6.0 * u), 3.0 * u);
     }
 }
 

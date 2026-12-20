@@ -118,10 +118,11 @@ everything on a phone.
     40 pt high on a 393 pt screen (0.8-1.25x with the height), 16.3 pt over
     the bottom (8 with no home indicator), 2.4 pt inside the HUD frame the
     other ports use: left a red cross + health | a green shield + shields;
-    right the ammo (red, "---" with none) | the Force badge (the game's
-    `stfrc16.bm`, fullest frame, in a dark disc; else a drawn flame) over an
-    orange-gold Force bar (pale gold while surging; rank x 50, as FORCE's
-    ring) and a battery glyph with 6 green marks (battery / 200). STRIP:
+    right the ammo (red, "---" with none) | a battery glyph with 6 green marks
+    (battery / 200) over the Force badge (the game's `stfrc16.bm`, fullest
+    frame, in a dark disc; else a drawn flame) and an orange-gold Force bar
+    (pale gold while surging; rank x 50, as FORCE's ring): battery on top,
+    Force below, the original dial's order (the owner's call). STRIP:
     all of it in one pill in the middle. DIGITAL is upright seven-segment
     digits with the unlit segments very faint (11/255, a third of the
     mockup's); MODERN the system's bold figures (SF, monospaced digits). No
