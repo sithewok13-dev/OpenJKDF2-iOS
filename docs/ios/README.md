@@ -11,12 +11,13 @@ with on-screen touch controls, using your own copy of the game. Its expansion,
 - **Mysteries of the Sith:** a separate app, OpenMoTS
   (`OpenJKDF2-MotS-iOS-unsigned.ipa`, new in v0.4). See
   [Mysteries of the Sith](#mysteries-of-the-sith).
-- **New in v0.6: lightsabers your way, cheat mode, and Action Freeze.** Pick
-  your blade's colour from 17, or fight with two sabers at once (see
-  [The lightsaber: SABER](#the-lightsaber-saber)). Switch on cheat mode for a
-  `sithewok` button, flying, walking through walls and jumping to any level
-  (see [Cheats](#cheats)). Stop the fight mid-blast and swing the camera round
-  it for your photo (see [The camera](#the-camera)).
+- **New in v0.9-beta4: a new HUD, buttons where you want them, and
+  pictures of the weapons.** Pick a HUD of dark rounded pills or keep the
+  game's own dials, move and size every button (see
+  [MENU's tray](#menus-tray-tilt-aiming-running-look-speed-the-hud-and-buttons-fps-camera-cheat-mode-view-and-keyboard)),
+  see each weapon on the weapon wheel (see
+  [The weapon wheel](#the-weapon-wheel)), tap CHEAT for a cheat menu (see
+  [Cheats](#cheats)), and pick one of five icons for the app.
 - **Problems?** [Open an issue](https://github.com/sithewok13-dev/OpenJKDF2-iOS/issues)
   (see [Reporting bugs](#reporting-bugs))
 
@@ -334,12 +335,15 @@ screen, the camera cutout and the HUD.
  NEXT   LAST    LIGHT  IR  BACTA  CAMERA  SABER  CHEAT  VIEW  (FPS)  SAVE   LOAD   MENU
  WPN    WPN     (the items' own pictures,
                  only items you have)
-      [GYRO] [RUN] [LOOK] [BUTTONS] [FPS] [CAMERA] [AUTO PLAY] [CHEAT] ([LEVEL]) [VIEW] [JUMP] [CONTROLS] [keyboard]
+      [GYRO] [RUN] [LOOK] [HUD] [FPS] [CAMERA] [AUTO PLAY] [CHEAT] ([LEVEL]) [VIEW] [JUMP] [CONTROLS] [keyboard]
                   (MENU's tray, when held; LEVEL only while sithewok is on; in co-op, the host's)
                                 build 80 · Nov 9            (which build this is, under the tray)
                              [MODE] [SENS]             (GYRO held in the tray)
                              [PHOTO] [SELFIES] [FREEZE] (CAMERA held in the tray)
-                             [OPACITY ==o==== 100%]    (BUTTONS tapped in the tray)
+                             [LOOK  SPLIT STRIP CLASSIC NONE]  (HUD tapped in the tray)
+                             [FONT  DIGITAL MODERN]
+                             [HUD     ==o==== 100%]
+                             [BUTTONS ==o==== 100%]
                              [   MOVE & SIZE      ]
                              [ICON  (R)(B)(G)(P)(Y)]   (Jedi Knight: its icon)
                                                        POWERS (small)
@@ -350,6 +354,9 @@ screen, the camera cutout and the HUD.
                                                          [ammo gauge]
 ```
 
+You can move and size every button yourself, and pick how the HUD looks:
+hold MENU, tap **HUD**, then **MOVE & SIZE** or **LOOK** (see
+[MENU's tray](#menus-tray-tilt-aiming-running-look-speed-the-hud-and-buttons-fps-camera-cheat-mode-view-and-keyboard)).
 Buttons are slightly see-through until you touch them. SABER shows once you
 have the lightsaber, and CHEAT only in cheat mode (see [Cheats](#cheats)).
 Where the top row gets crowded, the FPS counter moves to the bottom middle of
@@ -396,7 +403,7 @@ never cover them, and long lines wrap between words.
 | **MENU** | top right corner | **Tap** opens the game's menu (objectives, map, Jedi powers, save, load, setup and more). **Hold** opens a small tray just under it, see below. |
 | **CAMERA** (the camera symbol) | top, in the middle | **Hold still:** a selfie. **Tap:** a photo. **Slide sideways:** a burst. **Slide down:** Action Freeze. **Slide up:** the cinematic burst. See [The camera](#the-camera). |
 | **SABER** (your sabers) | top, right of CAMERA (once you have the lightsaber) | Opens the saber wheel: one saber or two, each hand's hilt, each blade's colour. With a FOLD in your hand, a **tap** flips it (with one in each hand: a tap the right one, a double tap both). See [The lightsaber: SABER](#the-lightsaber-saber). |
-| **CHEAT** (the red Sith emblem) | top, right of SABER (cheat mode only) | **Hold** for half a second: `sithewok` off or on. Red while it's on. See [Cheats](#cheats). |
+| **CHEAT** (the Sith emblem) | top, right of SABER (cheat mode only) | **Hold** for half a second: `sithewok` off or on. Red, with a soft red glow, while it's on; white while it's off. **Tap:** the cheat menu (fly, noclip, slow motion, freeze enemies, full map). See [Cheats](#cheats). |
 | **VIEW** (1P or 3P) | top, right of CHEAT (once switched on in MENU's tray) | **Tap:** first person or third person, at once. |
 
 FIRE, ALT, DUCK, ACT, JUMP and FORCE act as soon as you touch them.
@@ -404,20 +411,22 @@ LIGHT, IR, BACTA, MENU, SAVE, LOAD, CAMERA and the tray buttons act when you **l
 your finger on them (SAVE and LOAD, held, quick save and quick load instead),
 so if you touch one by mistake, slide off before you lift (on CAMERA, a slide
 starts a burst or Action Freeze instead: see [The camera](#the-camera)).
-CHEAT needs a hold, so a brush past does nothing. NEXT WPN, LAST WPN
+CHEAT switches `sithewok` only on a hold, so a brush past can't; a tap
+opens its cheat menu. Every button along the top is the same size, and the
+pictures on LIGHT, IR, BACTA and CHEAT fill their buttons alike. NEXT WPN, LAST WPN
 and POWERS act on a quick tap when you lift, or open their wheel when you slide
 or hold (see [Tap, slide or hold](#tap-slide-or-hold)). SABER opens its wheel
 however you touch it, but with a FOLD in your hand a quick tap flips the FOLD
 (with one in each hand, a tap flips the right one and a double tap both;
-slide or hold to open the wheel). While
-`sithewok` is on, JUMP and ACT show a small red second line (FLY, NOCLIP)
-for their cheat holds: see [Cheats](#cheats). DUCK only ever crouches.
+slide or hold to open the wheel). JUMP, ACT and DUCK only ever jump, act
+and crouch, in cheat mode too (flying and noclip are in the cheat menu: see
+[Cheats](#cheats)).
 
-### MENU's tray: tilt aiming, running, look speed, opacity, FPS, camera, cheat mode, view and keyboard
+### MENU's tray: tilt aiming, running, look speed, the HUD and buttons, FPS, camera, cheat mode, view and keyboard
 
 **Tap MENU** for the game's menu. **Hold MENU** until its ring fills (about
 half a second), and a small tray opens just under it with twelve buttons, from
-left to right **GYRO**, **RUN**, **LOOK**, **BUTTONS**, **FPS**, **CAMERA**,
+left to right **GYRO**, **RUN**, **LOOK**, **HUD**, **FPS**, **CAMERA**,
 **AUTO PLAY**, **CHEAT**, **VIEW**, **JUMP**, **CONTROLS** and the **keyboard**.
 While `sithewok` is on (in co-op, only for the host) there's a thirteenth,
 **LEVEL**, between CHEAT and VIEW.
@@ -447,28 +456,63 @@ not a button. OpenMoTS shows its own the same way.
   default), **1.25x**, **1.5x**, **2x**, **2.5x**, **3x**, then round to
   0.5x; the tray stays open. **Touch and hold** it until its ring fills to go
   back to 1x. The app remembers it. (Tilt aiming has its own SENS, under GYRO.)
-- **BUTTONS:** everything about the touch buttons. A **tap** opens a small
-  panel just under the tray (BUTTONS is lit while it's open) with two rows:
-  - **OPACITY:** how see-through the touch controls are (100% is the
-    default, shown at the right). Slide it anywhere from **20%** to
-    **100%**, in 5% steps, and the buttons, their labels, the move stick and
-    its run marker change as you slide. The app remembers it when you lift
-    your finger (or when the panel closes). The tray itself, the rows under
-    it, the Force, weapon and saber wheels (and the lit button that opened
-    one) and the FPS counter always stay at full strength, and the lowest is
-    20%, so MENU never disappears.
-  - **MOVE & SIZE:** closes the tray and lets you drag and resize the
-    buttons (a bar under the top row: SIZE, ALL, RESET, DONE).
-  - **ICON** (Jedi Knight): the app's home-screen icon, five saber
-    colours (red is the default). Tap one and the icon changes; iOS shows a
-    notice saying so. Tap the word ICON to go back to red. Holding BUTTONS
-    doesn't change the icon. OpenMoTS has one icon for now (Mara in stained glass), so no ICON row.
+- **HUD:** the HUD and the touch buttons, in one place. Its label shows the
+  HUD's look in use (*HUD CLASSIC*). A **tap** opens a panel just under the
+  tray (HUD is lit while it's open), with these rows:
+  - **LOOK:** **SPLIT**, two dark rounded pills at the bottom corners (on
+    the left a red cross with your health and a green shield with your
+    shields; on the right your ammo, then the battery's six green marks
+    above the Force, the game's own Force badge and a bar, as on the game's
+    own dial); **STRIP**, all of it in one pill in the middle; **CLASSIC**,
+    the game's own round dials (the default); or **NONE**, no readouts. In
+    SPLIT, STRIP and NONE only the two dials are left out: the rest of the
+    game's HUD stays. With SPLIT, FIRE and the buttons round it sit just
+    above the right pill.
+  - **FONT** (SPLIT and STRIP): **DIGITAL**, upright digital-clock numbers,
+    or **MODERN**, plain bold numbers. Under 25 health the health number and
+    its cross pulse between red and a lighter red, twice a second, and the
+    ammo number turns a lighter red when it's under a quarter of the most
+    you can carry.
+  - **HUD:** how see-through the readouts are (the pills, or the game's
+    dials with CLASSIC), from **20%** to **100%** in 5% steps, kept when you
+    lift your finger.
+  - **BUTTONS:** the same for the touch controls (100% is the default): the
+    buttons, their labels, the move stick and its run marker change as you
+    slide. The tray, the rows under it, the Force, weapon and saber wheels
+    and the FPS counter always stay at full strength, and the lowest is 20%,
+    so MENU never disappears.
+  - **MOVE & SIZE:** closes the tray and lets you move and size the buttons
+    and the HUD yourself. The game holds still, every button shows (the
+    items, SABER and POWERS too, so you can place them) and a bar appears
+    under the top row. **Drag** any button to where you want it; it's kept
+    on the screen, clear of the camera cutout and the other buttons. **Tap**
+    a button to pick it (a gold ring), then use **SIZE** to size just that
+    one, from 70% to 150% in 5% steps. **Tap ALL**, or an empty part of the
+    screen, and SIZE sizes every button at once (the buttons only, never the
+    HUD). **Double-tap** a button to put just it back. **Hold RESET** until
+    its ring fills to put every button and the HUD back where they started,
+    at their normal size. **DONE** closes it. MENU can be moved too, and its
+    tray still opens in its usual place. The HUD shows as outlines: the two
+    dials with CLASSIC (HEALTH and AMMO), the pills with SPLIT (HEALTH and
+    AMMO) or STRIP (HUD). Drag one **up or down**, or tap it and size it
+    with SIZE; none goes lower than where it starts, so they stay clear of
+    the home bar. Each screen size keeps its own layout, so an iPhone and an
+    iPad each keep theirs.
+  - **ICON** (OpenJKDF2): the app's home-screen icon, the hooded figure with
+    a red (the default), blue, green, purple or yellow saber. Tap one and the
+    icon changes; iOS shows a notice saying so. Sometimes iOS only shows the
+    new icon after the phone restarts, and the app says so. OpenMoTS has one
+    icon for now (Mara Jade in stained glass), so no ICON row.
 
-  Tap BUTTONS again to close the panel. Any other touch closes it too,
-  including one on another tray button, which then does its own thing; a
-  touch on the panel's dark backing does nothing. **Touch and hold**
-  BUTTONS until its ring fills to put everything back: 100% opacity and
-  every button in its normal place and size.
+  A tap on a choice changes it at once, and a tap on a row's name puts that
+  row back (CLASSIC, DIGITAL, 100%, 100%; ICON's name goes back to red). On
+  a small phone the panel may be taller than the room under the tray: then
+  it scrolls up and down. Tap HUD again to close the panel. Any other touch
+  closes it too, including one on another tray button, which then does its
+  own thing; a touch on the panel's dark backing does nothing. **Touch and
+  hold** HUD until its ring fills to put everything back: CLASSIC, DIGITAL,
+  both opacities 100%, and every button and HUD piece in its normal place
+  and size (the icon stays).
 - **FPS:** shows or hides a frame-rate counter, to the left of SAVE. The FPS
   button is yellow while the counter is on.
 - **AUTO PLAY** (single player): opens the panel for a self-playing show, for
@@ -524,8 +568,9 @@ GYRO, LOOK, JUMP and CONTROLS show their setting on the button (for example
 goes on to the next setting, and the tray (or row) stays open so you can tap
 again.
 
-The app remembers GYRO, SENS, LOOK, OPACITY, FPS, CAMERA and its options, CHEAT, VIEW,
-JUMP and CONTROLS next time you open it. The `sithewok` cheat itself always starts off when you open
+The app remembers GYRO, SENS, LOOK, the HUD's look, font and opacity, the
+buttons' opacity, where you moved the buttons and the HUD, FPS, CAMERA and its
+options, CHEAT, VIEW, JUMP and CONTROLS next time you open it. The `sithewok` cheat itself always starts off when you open
 the app: hold the CHEAT button to switch it on.
 
 The tray usually sits right under MENU. On smaller screens (with the camera
@@ -534,7 +579,7 @@ further left, so that it stays clear of FORCE and the buttons around FIRE.
 Where one row can't do that, or would run off the screen (some iPhones, more
 often with `sithewok` on or the controls SWAPPED), the tray takes two rows
 instead, the second starting under the left end of the first (under its
-right end, with the controls SWAPPED). The tray closes after you pick FPS, CAMERA, CHEAT, VIEW or the keyboard, or when you
+right end, with the controls SWAPPED). The tray closes after you pick FPS, CAMERA, CHEAT, VIEW, MOVE & SIZE or the keyboard, or when you
 touch anywhere else. That touch still counts: touching FIRE closes the tray
 and fires. Touching MENU again just closes it. If you slide off MENU while
 holding it, nothing happens.
@@ -982,7 +1027,15 @@ bottom means *cancel*. The colours show the kind of ammo: gold for the fists
 and the lightsaber (no ammo), blue for energy cells, green for power cells and
 red for explosives.
 
-- **Under each weapon you have, its ammo count** shows: the same number the
+- **Pictures of the weapons** (new in v0.9-beta4, both apps): each slice
+  shows its weapon, drawn the first time you play from the game's own 3D
+  models in your game files (nothing from the game comes with the app). The
+  wheel is dark glass: the weapon you point at (or, until you point, the one
+  in your hand) lights up in its colour, and the middle shows it big, with
+  its name and ammo. If a weapon's model can't be read, its slice shows its
+  name instead.
+- **Under each weapon you have, its ammo count** shows (in green, near the
+  middle of the wheel): the same number the
   HUD shows with that weapon in hand (energy cells for the Bryar and the
   rifle; power cells for the bowcaster, repeater and concussion rifle; rail
   charges for the rail detonator; how many thermal detonators and sequencer
@@ -1565,7 +1618,7 @@ player. Some cheats need `on` or `off` after them.
 
 | Type this | What it does |
 | --- | --- |
-| `sithewok` | Everything at once, plus flying, noclip and picking a level; type it again to switch it off: see [sithewok](#sithewok) below. This one was added by this iOS build. |
+| `sithewok` | Everything at once, plus picking a level; type it again to switch it off: see [sithewok](#sithewok) below. This one was added by this iOS build. |
 | `jediwannabe on` / `jediwannabe off` | Invincibility on / off |
 | `eriamjh` | Fly (type it again to stop) |
 | `noclip` | Fly through walls (type it again to stop). This one was added by OpenJKDF2. |
@@ -1604,15 +1657,9 @@ and invincibility. While it's on:
 - **It stays on** through new levels and loaded games, and puts everything
   back at the start of each level. Your weapon in hand and your selected
   Force power come with you to the next level.
-- **JUMP and ACT get new holds.** While the cheat is on, each shows its
-  hold in small red letters under the button (FLY, NOCLIP):
-  - **Hold JUMP** still for half a second (a ring fills): **fly**. You float,
-    forward goes where you look, hold JUMP to rise and DUCK to sink. Hold JUMP
-    again for half a second, or **double-tap JUMP**, to land. Walls still stop
-    you.
-  - **Hold ACT** still for half a second: **noclip**, flying straight through
-    walls. Hold it again to switch it off.
-  - A quick press of JUMP or ACT does what it always does.
+- **JUMP, ACT and DUCK only ever jump, act and crouch.** Flying and noclip
+  are in the cheat menu (see
+  [Cheat mode: the CHEAT button](#cheat-mode-the-cheat-button) below).
 - **Pick a level** with **LEVEL** in MENU's tray (hold MENU; LEVEL is there
   while the cheat is on, right of CHEAT). **Hold LEVEL**: after half a second
   it shows **LEVEL 1**, then counts up one every 0.4 seconds (with a tick
@@ -1622,7 +1669,7 @@ and invincibility. While it's on:
   crouches**, so crouching behind cover never takes you to another level.
 
 **Typing `sithewok` again switches it off** (so does the CHEAT button,
-below): no more invincibility, endless Force, safe falls, flying or noclip.
+below): no more invincibility, endless Force or safe falls.
 You keep the weapons, items and Force powers it gave you, except a lightsaber
 you only had from the cheat. Type `sithewok` once more to switch it back on
 and fill everything back up. It also goes off when you close the app (swipe
@@ -1634,12 +1681,35 @@ Hold **MENU** and tap **CHEAT** in the tray. A **CHEAT** button with the **red
 Sith emblem** appears on the top row and `sithewok` goes on. Then:
 
 - **Hold CHEAT** for half a second (a ring fills) to switch `sithewok` off
-  (the emblem goes grey) or on again (red). A tap does nothing, so you can't
-  switch it by accident.
+  (the emblem turns white) or on again (red, with a soft red glow). A tap
+  never switches it, so you can't by accident.
+- **Tap CHEAT** for the **cheat menu** (single player): a dark panel under
+  the button with a row for each of the game's own cheats, its name, a line
+  saying what it does, and **ON** or **OFF** (gold while on). Tap a row to
+  switch it; the menu stays open so you can switch another. Touch anywhere
+  else to close it (that touch does nothing more). The game holds still
+  while it's open. The rows:
+  - **Fly** (the game's `eriamjh`, `freebird` in Mysteries of the Sith): no
+    gravity; forward goes where you look, hold **JUMP** to rise and
+    **DUCK** to sink. Walls still stop you.
+  - **Noclip** (`noclip`): fly straight through walls; JUMP and DUCK rise
+    and sink here too. Switched off, you fall again (or keep flying, if Fly
+    is on).
+  - **Slow motion** (`slowmo`, `gospeedgo`): the whole game at a fifth of
+    its speed.
+  - **Freeze enemies** (`whiteflag`, `statuesque`): the enemies' minds
+    stop, so they stand where they are and don't fight.
+  - **Full map** (`5858lvr`, `cartograph`): the whole level shows on the
+    map, every room and everything in it.
+- **The cheat menu works with or without `sithewok`.** Its switches are
+  separate from it. They all go off when a new level starts or a game is
+  loaded, and when you leave cheat mode. The menu only turns off what it
+  turned on itself (a cheat you typed stays as you left it). There's no
+  invincibility row: that's what `sithewok` gives.
 - **Typing works too:** typing `sithewok` while it's off switches it on and
   brings the CHEAT button back. Typing `sithewok` while it's on switches it
   off and the button goes away. Holding the button instead leaves it on
-  screen, grey.
+  screen, white.
 - **To leave cheat mode,** tap CHEAT in the tray again: `sithewok` goes off
   and the button goes away.
 - The app remembers cheat mode, but `sithewok` itself starts off each time
@@ -1709,11 +1779,10 @@ use Setup from the main menu):
   at a lower resolution. *Enable SSAO* and *Enable Bloom* are off by default;
   if you turned them on, turn them off again. Turn on the FPS counter (MENU
   tray) to see the effect. (*Enable HiDPI* makes no difference on iOS.)
-- **Look speed** (*Setup > Controls > Mouse*): there's no separate touch
-  setting, but dragging to look goes into the game as mouse movement, so the
-  *Sensitivity* slider for the mouse's turn and look entries should change how
-  fast the view turns. This hasn't been tested on a device yet. Changing the
-  sensitivity doesn't change any bindings, so it's safe (see the next point).
+- **Look speed:** use **LOOK** in MENU's tray (0.5x to 3x). Dragging to look
+  also goes into the game as mouse movement, so the *Sensitivity* slider in
+  *Setup > Controls > Mouse* changes it too. Changing the sensitivity doesn't
+  change any bindings, so it's safe (see the next point).
   Tilt aiming has its own setting, SENS (hold GYRO in MENU's tray, see
   [Tilt aiming](#tilt-aiming)).
 - **Keyboard bindings** (*Setup > Controls*): **leave these at their defaults.**
@@ -1888,9 +1957,9 @@ already set it up on a computer, copying that `MotS Secret Level` folder into
 Jedi Knight (see [Cheats](#cheats)): all weapons and ammo, all items, every
 Force power at 4 stars with the top Jedi rank, full health and shields,
 invincibility, the endless Force, safe falls, the Force catching you in pits,
-flying, noclip, and picking a level with LEVEL in MENU's tray (and the
+and picking a level with LEVEL in MENU's tray (and the
 secret level, once it's set up: see below).
-Cheat mode and the CHEAT button work the same way. The catches in Mysteries
+Cheat mode, the CHEAT button and its cheat menu work the same way. The catches in Mysteries
 of the Sith:
 
 - Your Force powers stay through the Force screen at the end of each level.
@@ -1958,8 +2027,11 @@ If something doesn't work in OpenMoTS, please say so in your bug report
   to run in every direction.
 - **The touch buttons only know the default key bindings** (see
   [Settings worth knowing](#settings-worth-knowing)).
-- **No separate touch look-sensitivity setting** (the mouse sensitivity may
-  work instead: see *Look speed* in [Settings worth knowing](#settings-worth-knowing)).
+- **What's new in v0.9-beta4** (the HUD's pills and panel, MOVE & SIZE, the
+  weapon pictures, the cheat menu and the icons) has been tested on a
+  computer, with the real game engine and simulated touches, and has been in
+  the iPhone test builds, but not every part of it has been tried on an
+  iPhone, and none of it on an iPad.
 - **Game controllers, keyboards and mice** haven't been tested on a real
   iPhone or iPad yet. On an iPhone, mouse look may or may not work (see
   [Keyboard and mouse](#keyboard-and-mouse)).
@@ -1978,7 +2050,7 @@ To help track a bug down, please include:
 - your device model and iOS version, for example *iPhone 15, iOS 18.5*
 - which app: OpenJKDF2 (Jedi Knight) or OpenMoTS (Mysteries of the Sith)
 - which build you're using: the line under MENU's tray (for example
-  *build 80 · Nov 9*), or the release name (for example *v0.6*). (AltStore
+  *build 80 · Nov 9*), or the release name (for example *v0.9-beta4*). (AltStore
   and Settings show the app's version as 0.9.9: that's the engine's version,
   not the release name.)
 - what you did, what you expected, and what happened instead, plus the

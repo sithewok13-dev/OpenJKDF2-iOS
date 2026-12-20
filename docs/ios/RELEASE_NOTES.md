@@ -13,9 +13,9 @@
   into a visible one.
 -->
 
-**OpenJKDF2 for iOS v0.9-beta3 "Gorc & Pic"**: an unofficial iPhone and iPad build of [OpenJKDF2](https://github.com/shinyquagsire23/OpenJKDF2), the open-source Jedi Knight: Dark Forces II engine, with on-screen touch controls. This beta is named after Gorc and Pic, the two brothers you duel after Yun.
+**OpenJKDF2 for iOS v0.9-beta4 "Maw"**: an unofficial iPhone and iPad build of [OpenJKDF2](https://github.com/shinyquagsire23/OpenJKDF2), the open-source Jedi Knight: Dark Forces II engine, with on-screen touch controls. This beta is named after Maw, the dark Jedi you face after Gorc and Pic.
 
-**New in this release:** **BACTA on a tap**, with its number in the game's own HUD digits; cleaned-up **LIGHT, IR and BACTA** pictures (a round lamp, smooth goggles), lined up on their buttons; **Mysteries of the Sith** first in New Game; and a CROSS that looks the same however you hold it. BACTA and the new pictures have been played on an iPhone in test builds; nothing has been tried on an iPad (see *Known limitations*). Coming from v0.9-beta1? You also get **AUTO PLAY**, a self-playing show for screen recordings; a tap to **skip a level's own scenes** before a duel; **SAVE** and **LOAD**, which open the game's own Save and Load screens on a tap; **LAST WPN**, back to the weapon you had before; **POWERS**, the Force wheel button, beside FORCE; **RUN**, **LOOK** and **OPACITY** in MENU's tray; and a sharper FILM CROSS (v0.9-beta2). From v0.8-beta2? Also **build your own lightsaber** (a hilt for each hand and a colour for each blade), **FILM**, **RANDOM**, **Saber Throw for Kyle** and installing from **SideStore or AltStore** (v0.9-beta1). From v0.8-beta1? Also **joining games hosted by the original 1997 Jedi Knight** and easier-to-read multiplayer menus (v0.8-beta2). From v0.7? Also **multiplayer and co-op** for up to four players, **game controllers**, and **keyboard and mouse** (v0.8-beta1), in both apps. From v0.6? Also **Force Jump by how long you hold** and **endless ammo** with `sithewok` (v0.7). From v0.5 or older? Also **lightsaber colours and two sabers**, **cheat mode** and **Action Freeze** (v0.6), the **selfie camera**, and **Mysteries of the Sith** in its own app, **OpenMoTS**. It's still **experimental**, so expect bugs.
+**New in this release:** a new **HUD** of dark rounded pills (**SPLIT** or **STRIP**, with **DIGITAL** or **MODERN** numbers), set up with the buttons in **one HUD panel** in MENU's tray; **MOVE & SIZE**, to put every button and the HUD where you want them and make them bigger or smaller; **pictures of the weapons** on the weapon wheel, drawn from your own game files; a **cheat menu** on a tap of CHEAT; and **five icons** to pick from for OpenJKDF2, with a new one for OpenMoTS. Nothing has been tried on an iPad (see *Known limitations*). Coming from v0.9-beta2? You also get **BACTA on a tap**, with its number in the game's own HUD digits, cleaned-up **LIGHT, IR and BACTA** pictures and **Mysteries of the Sith** first in New Game (v0.9-beta3). Coming from v0.9-beta1? You also get **AUTO PLAY**, a self-playing show for screen recordings; a tap to **skip a level's own scenes** before a duel; **SAVE** and **LOAD**, which open the game's own Save and Load screens on a tap; **LAST WPN**, back to the weapon you had before; **POWERS**, the Force wheel button, beside FORCE; **RUN**, **LOOK** and **OPACITY** in MENU's tray; and a sharper FILM CROSS (v0.9-beta2). From v0.8-beta2? Also **build your own lightsaber** (a hilt for each hand and a colour for each blade), **FILM**, **RANDOM**, **Saber Throw for Kyle** and installing from **SideStore or AltStore** (v0.9-beta1). From v0.8-beta1? Also **joining games hosted by the original 1997 Jedi Knight** and easier-to-read multiplayer menus (v0.8-beta2). From v0.7? Also **multiplayer and co-op** for up to four players, **game controllers**, and **keyboard and mouse** (v0.8-beta1), in both apps. From v0.6? Also **Force Jump by how long you hold** and **endless ammo** with `sithewok` (v0.7). From v0.5 or older? Also **lightsaber colours and two sabers**, **cheat mode** and **Action Freeze** (v0.6), the **selfie camera**, and **Mysteries of the Sith** in its own app, **OpenMoTS**. It's still **experimental**, so expect bugs.
 
 **You need your own copy of the game; no game files are included.** OpenJKDF2 needs Star Wars Jedi Knight: Dark Forces II, and OpenMoTS needs Star Wars Jedi Knight: Mysteries of the Sith (GOG and Steam sell both).
 
@@ -25,9 +25,25 @@
 
 **New here?** *Known limitations*, *Requirements* and *Install* are near the bottom of this page, just above the download.
 
-### What's in v0.9-beta3
+### What's in v0.9-beta4
 
-New since v0.9-beta2:
+New since v0.9-beta3:
+
+- **A new HUD look, SPLIT:** two dark rounded pills at the bottom corners, in place of the game's two round dials. On the left, a red cross with your health and a green shield with your shields; on the right, your ammo, then the battery's six green marks above the Force (the game's own Force badge and a bar), the same order as on the game's own dial. FIRE and the buttons round it sit just above the right pill. The rest of the game's HUD stays as it was.
+- **STRIP:** the same readouts in one pill in the middle of the bottom.
+- **DIGITAL or MODERN numbers** in the pills: upright digital-clock numbers, or plain bold ones. Under 25 health the number and its cross pulse red twice a second, and the ammo number turns a light red when it's under a quarter of the most you can carry.
+- **CLASSIC, the game's own dials, is still what you start with,** and **NONE** hides the readouts (the rest of the HUD stays). The pills show wherever the HUD does: in CAMERA's HUD photos, in AUTO PLAY with its HUD on, and with a game controller or keyboard.
+- **One HUD panel in MENU's tray:** hold MENU and tap **HUD** (it takes the place of OPACITY). Its rows: **LOOK** (SPLIT, STRIP, CLASSIC or NONE), **FONT** (DIGITAL or MODERN), **HUD** (how see-through the readouts are, the game's dials too, 20% to 100%), **BUTTONS** (the same for the touch controls), **MOVE & SIZE** and, in OpenJKDF2, **ICON**. A tap on a row's name puts that row back; hold HUD until its ring fills to put everything back (the icon stays). On a small phone the panel scrolls.
+- **MOVE & SIZE: put the buttons where you want them.** The game holds still and every button shows. Drag any button to a new place, tap one and use **SIZE** to make it bigger or smaller (70% to 150%), or tap **ALL** to size every button at once. Double-tap a button to put it back, hold **RESET** to put everything back, and tap **DONE** when you're finished. The HUD's dials or pills can be moved up and down and sized the same way. Each screen size keeps its own layout, so an iPhone and an iPad each remember theirs.
+- **Pictures of the weapons on the weapon wheel** (both apps): each slice shows its weapon, drawn the first time you play from the game's own 3D models in your game files, so nothing from the game comes with the app. The wheel is dark glass; the weapon you point at (or the one in your hand) lights up in its ammo's colour, and the middle shows it big with its name and ammo. If a weapon's model can't be read, its slice shows its name as before.
+- **A cheat menu on a tap of CHEAT** (single player): **Fly**, **Noclip**, **Slow motion**, **Freeze enemies** and **Full map**, the games' own cheats, each with a line saying what it does and ON or OFF. Tap a row to switch it; touch anywhere else to close the menu. The game holds still while it's open. The switches work with or without `sithewok`, and all go off at a new level or a loaded game. Holding CHEAT still switches `sithewok` on or off, as before.
+- **Changed: JUMP and ACT no longer fly or noclip** while `sithewok` is on, and their small red labels are gone: Fly and Noclip are in the cheat menu now. JUMP, ACT and DUCK only ever jump, act and crouch.
+- **CHEAT's Sith emblem stands on its own,** larger and without its round: white while `sithewok` is off, red with a soft red glow while it's on.
+- **Every button along the top is the same size,** and the pictures on LIGHT, IR, BACTA and CHEAT fill their buttons alike.
+- **Pick OpenJKDF2's icon:** five icons of the hooded figure, with a red (the one you start with), blue, green, purple or yellow lightsaber, in the HUD panel's **ICON** row. Tap one and the home screen icon changes; iOS shows its own notice. Sometimes iOS only shows the new icon after the phone restarts, and the app says so.
+- **OpenMoTS has a new icon:** Mara Jade in stained glass. It's the only one for now, so OpenMoTS has no ICON row.
+
+Added in v0.9-beta3 (if you're coming from v0.9-beta2):
 
 - **BACTA on a tap:** a tap uses a bacta tank, with no hold. The liquid flashes brighter, and you feel a light tick when the game takes the tank (it only does while you're hurt: at full health nothing is used). One tank a tap, so two quick taps use two, and sliding off before you lift uses none.
 - **BACTA's number in the game's own HUD digits:** the font of your health and shield numbers, read from your game files, in the tank's pale lilac with a soft dark purple edge. A mod's own digits are used too, as long as they still look like digits; if not, it's a plain rounded number in the same lilac.
@@ -111,7 +127,7 @@ Added in v0.6 (if you're coming from v0.5):
 - **Lightsaber colours:** a **SABER** button on the top row (once you have the lightsaber) opens a saber wheel of colours: the game's own (ORIGINAL) and many more (the colours changed in v0.8-beta2, see above). It changes only how your blade looks, in first and third person and in photos. See *The lightsaber: SABER* below.
 - **Two sabers:** choose two on the saber wheel (now with **+ 2ND SABER**) and Kyle (or Mara) fights with a saber in each hand, each in its own colour. The second blade strikes too. In first person both arms move, and between fights the two sabers settle into a few natural resting stances, with a faint shimmer on each blade.
 - **Cheat mode:** a **CHEAT** switch in MENU's hidden tray. Switched on, a red **Sith emblem** button appears on the top row and `sithewok` goes on. Hold the emblem for half a second to switch the cheat off or on again. See *Cheats* below.
-- **New cheat powers while `sithewok` is on:** hold **JUMP** to **fly**, hold **ACT** for **noclip** (through walls), and **pick any level** (since v0.8-beta2 with **LEVEL** in MENU's tray, no longer by holding DUCK). Falls never hurt, the Force catches you if you drop into a pit, and the cheat now stays on through new levels and loaded games, keeping your weapon and Force power.
+- **New cheat powers while `sithewok` is on:** hold **JUMP** to **fly**, hold **ACT** for **noclip** (through walls; both in the cheat menu since v0.9-beta4), and **pick any level** (since v0.8-beta2 with **LEVEL** in MENU's tray, no longer by holding DUCK). Falls never hurt, the Force catches you if you drop into a pit, and the cheat now stays on through new levels and loaded games, keeping your weapon and Force power.
 - **Action Freeze:** slide down off **CAMERA** and the game stops exactly where it is, blaster bolts and explosions in mid-air. Turn the camera round with one finger, move and zoom it with two, then take your photo. See *Action Freeze* below.
 - **The cinematic burst:** slide up off **CAMERA** for five photos as the camera sweeps round the action (a duel, a boss, a blast), then the game carries on.
 - **Selfies of 1, 3 or 5 photos** (3 by default), each one posed afresh. Kyle sometimes shows off his gun or saber, and now and then something unexpected happens: someone points at something, someone didn't notice the photo, or a passer-by photobombs.
@@ -305,7 +321,7 @@ FIRE, ALT, DUCK, ACT, JUMP and FORCE act as soon as you touch them. LIGHT, IR, B
 
 #### AUTO PLAY: a self-playing show
 
-New in this release, single player, both apps. **Hold MENU** and tap **AUTO PLAY** in the tray: a panel opens with seven rows, all remembered:
+New in v0.9-beta2, single player, both apps. **Hold MENU** and tap **AUTO PLAY** in the tray: a panel opens with seven rows, all remembered:
 
 - **LEVELS:** **SHUFFLE ALL** (every level once in a shuffled order, then again) or **PICK ONE** from the list of levels.
 - **DIFFICULTY**, **CROWD** (1x, 2x or 3x: copies of the enemies near the fight, of kinds the level has at least two of, up to a limit) and **ALARM** (everyone near woken at once).
@@ -360,7 +376,7 @@ In Jedi Knight, every Force power always has the same slot, whether you've learn
 - **Right side, red: dark side.** From the top: Throw, Grip, Lightning, Destruction, Deadly Sight.
 - On the wheel and the FORCE button, a few names are shortened: PERSUADE, PROTECT and DESTRUCT.
 - **The gap at the bottom** means *cancel*.
-- **Saber Throw** (new in this release, with **SABER THROW** on in the saber wheel, or while `sithewok` is on): gold, at the very top, between Speed and Seeing. The slices get a little narrower to make room, so on most screens the stars are a little smaller, and so are the names DESTRUCT and DEADLY SIGHT. See *Saber Throw* below.
+- **Saber Throw** (new in v0.9-beta1, with **SABER THROW** on in the saber wheel, or while `sithewok` is on): gold, at the very top, between Speed and Seeing. The slices get a little narrower to make room, so on most screens the stars are a little smaller, and so are the names DESTRUCT and DEADLY SIGHT. See *Saber Throw* below.
 - **Stars (added in v0.2):** under each power you've learned, a row of four stars shows its level, one gold star per level (a level 2 power shows two gold stars and two empty ones).
 
 Once you've picked a power, use it with **FORCE**.
@@ -379,7 +395,7 @@ Once you've picked a power, use it with **FORCE**.
 
 #### The lightsaber: SABER
 
-New in v0.6, and rebuilt in this release. Once you have the lightsaber (or while `sithewok` is on), a **SABER** button appears on the top row. Its picture shows your sabers as they are: each in its hilt's shape and each blade in its colour, two crossed in an X when you hold two.
+New in v0.6, and rebuilt in v0.9-beta1. Once you have the lightsaber (or while `sithewok` is on), a **SABER** button appears on the top row. Its picture shows your sabers as they are: each in its hilt's shape and each blade in its colour, two crossed in an X when you hold two.
 
 **Tap or hold SABER** to open the **saber wheel**, then tap a colour, or slide off SABER towards a colour and lift. The gap at the bottom cancels, and the game holds still while the wheel is open. **With a FOLD in your hand, a tap on SABER flips it** (open or folded) instead. With a FOLD in each hand, a tap flips the right one and a quick second tap the left one too. A slide, or a short hold until its ring fills, still opens the wheel. While the saber wheel is open, FIRE and the buttons round it are hidden to make room; the buttons along the top stay.
 
@@ -424,7 +440,7 @@ New in v0.6, and rebuilt in this release. Once you have the lightsaber (or while
 **Saber Throw:**
 
 - **In Mysteries of the Sith** it's the game's own Force power. A thrown saber flies with its hilt, its colours and FILM. **With two sabers, each tap of FORCE throws one:** the right saber first, then the left (at least a quarter of a second later, on a slightly different path). Mara fights on with the one still in her hand, each saber comes back to its own hand, and with both thrown she's on her fists until one comes back, as in the original. With one saber, Saber Throw is exactly the original.
-- **SABER THROW** (new in this release, Jedi Knight only), a switch at the top right of the saber wheel, gives Kyle Mysteries of the Sith's Saber Throw. It's off to start, and the app remembers it.
+- **SABER THROW** (new in v0.9-beta1, Jedi Knight only), a switch at the top right of the saber wheel, gives Kyle Mysteries of the Sith's Saber Throw. It's off to start, and the app remembers it.
   - **On:** Saber Throw is on the Force wheel, at the top between Speed and Seeing. Pick it there and use it with **FORCE**. Kyle throws his saber, which spins out, hits whatever it meets and flies back to his hand. He's on his fists until it's back, and it's back within 5 seconds whatever happens. With two sabers, each tap of FORCE throws one, the right first.
   - **Stars:** it follows Kyle's Jedi rank (one star for every two ranks) and never uses your stars: your powers, your light or dark side and the ending stay as they were.
   - **Force:** 100, 80, 60 or 40 at one to four stars, and a full Force meter always throws. It needs the lightsaber: without one, it's dimmed.
@@ -486,7 +502,7 @@ While you're typing, most touch buttons don't work. A swipe or long press on POW
 
 **Cheat mode: the CHEAT button.** Hold **MENU** and tap **CHEAT** in the tray. A **CHEAT** button with the **red Sith emblem** appears on the top row and `sithewok` goes on. If you've added sound clips of your own (see *Your own Emperor* below), the Emperor greets you with one of them, and he does whenever `sithewok` goes on: with CHEAT in the tray, by holding the CHEAT button, or by typing it. He stays quiet when it goes off. Then:
 
-- **Hold CHEAT** for half a second (a ring fills) to switch `sithewok` off (the emblem goes grey) or on again (red). A tap never switches it, so you can't by accident.
+- **Hold CHEAT** for half a second (a ring fills) to switch `sithewok` off (the emblem turns white) or on again (red, with a soft red glow). A tap never switches it, so you can't by accident.
 - **Tap CHEAT** for the **cheat menu** (single player): a dark panel under the button with a row for each of the game's own cheats, its name, a line saying what it does, and **ON** or **OFF** (gold while on). Tap a row to switch it; the menu stays open so you can switch another. Touch anywhere else to close it (that touch does nothing more). The game holds still while it's open. The rows:
   - **Fly** (the game's `eriamjh`, `freebird` in Mysteries of the Sith): no gravity; forward goes where you look, hold **JUMP** to rise and **DUCK** to sink. Walls still stop you.
   - **Noclip** (`noclip`): fly straight through walls; JUMP and DUCK rise and sink here too. Switched off, you fall again (or keep flying, if Fly is on).
@@ -494,7 +510,7 @@ While you're typing, most touch buttons don't work. A swipe or long press on POW
   - **Freeze enemies** (`whiteflag`, `statuesque`): the enemies' minds stop, so they stand where they are and don't fight.
   - **Full map** (`5858lvr`, `cartograph`): the whole level shows on the map, every room and everything in it.
 - **The cheat menu works with or without `sithewok`.** Its switches are separate from it: `sithewok` going on or off doesn't change them. They all go off when a new level starts or a game is loaded, and when you leave cheat mode. The menu only turns off what it turned on itself (a cheat you typed stays as you left it). There's no invincibility row: that's what `sithewok` gives.
-- **Typing works too:** typing `sithewok` while it's off switches it on and brings the CHEAT button back. Typing `sithewok` while it's on switches it off and the button goes away. Holding the button instead leaves it on screen, grey.
+- **Typing works too:** typing `sithewok` while it's off switches it on and brings the CHEAT button back. Typing `sithewok` while it's on switches it off and the button goes away. Holding the button instead leaves it on screen, white.
 - **To leave cheat mode,** tap CHEAT in the tray again: `sithewok` goes off and the button goes away.
 - The app remembers cheat mode, but `sithewok` itself starts off each time you open the app: hold CHEAT to switch it on.
 - The Emperor plays at the game's sound effects volume, so turn that down if you'd rather not hear him.
@@ -700,7 +716,7 @@ The setup guide has more, including co-op saves and opening a port on your route
 
 ### Known limitations
 
-- **Not everything has been played on a real iPhone yet.** Everything in this release has been tested on a computer, with the real game engine and simulated touches. BACTA's tap and number and the new LIGHT, IR and BACTA pictures have also been played on an iPhone in test builds; Mysteries of the Sith's New Game order and the CROSS and STAFF changes haven't yet. Nothing has been tried on an iPad. If something looks, sounds or works wrong, please report it (a screenshot or a screen recording helps; see *Found a bug?*).
+- **Not everything has been played on a real iPhone yet.** Everything in this release has been tested on a computer, with the real game engine and simulated touches, and the weapon pictures with the real files of both games. The new HUD, the HUD panel, MOVE & SIZE, the weapon pictures, the cheat menu and the icons have been in the iPhone test builds, but not every part of them has been tried there. Nothing has been tried on an iPad, so MOVE & SIZE's layouts and the pills there are untested. If something looks, sounds or works wrong, please report it (a screenshot or a screen recording helps; see *Found a bug?*).
 - **AUTO PLAY can't win Jerec's second fight.** In it Jerec can't be hurt until switches in the arena are thrown, which the show doesn't do, so that duel ends at its 4-minute limit and the show goes on to another level (or starts the level again, with PICK ONE).
 - **AUTO PLAY's fights are different every time:** they're made by the game's own AI and random numbers, so now and then Kyle (or Mara) may still stand about, fall or get stuck. Double-tap for a new fight.
 - **What was new in v0.9-beta1** (the saber wheel's cards, the four hilts, FOLD and its sounds, FILM, RANDOM, Saber Throw in Jedi Knight and the third-person carry) was mostly played on an iPhone in test builds, but not all of it, and not on an iPad.
@@ -755,7 +771,7 @@ The setup guide covers each step, including Developer Mode and "Untrusted Develo
 
 **Download:** under *Assets* below (not the *Source code* files): `OpenJKDF2-iOS-unsigned.ipa` is Jedi Knight (OpenJKDF2), and `OpenJKDF2-MotS-iOS-unsigned.ipa` is Mysteries of the Sith (OpenMoTS). The *iOS latest build* prerelease, also on the Releases page, is rebuilt automatically after every code change and may be broken: use this release.
 
-**Found a bug?** Please report it here, not to the upstream OpenJKDF2 project, and say you're on **v0.9-beta2** and which app, OpenJKDF2 or OpenMoTS (AltStore and Settings show 0.9.9 for both: that's the engine's version): https://github.com/sithewok13-dev/OpenJKDF2-iOS/issues
+**Found a bug?** Please report it here, not to the upstream OpenJKDF2 project, and say you're on **v0.9-beta4** and which app, OpenJKDF2 or OpenMoTS (AltStore and Settings show 0.9.9 for both: that's the engine's version): https://github.com/sithewok13-dev/OpenJKDF2-iOS/issues
 
 ---
 
