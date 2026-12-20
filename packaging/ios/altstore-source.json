@@ -36,6 +36,17 @@
       "versions": [
         {
           "version": "0.9.9",
+          "buildVersion": "169",
+          "marketingVersion": "v0.9-beta4",
+          "date": "2026-12-20T02:33:05Z",
+          "localizedDescription": "New since v0.9-beta3:\n- A new HUD look, SPLIT\n- STRIP\n- DIGITAL or MODERN numbers\n- CLASSIC, the game's own dials, is still what you start with,\n- One HUD panel in MENU's tray\n- MOVE & SIZE: put the buttons where you want them.\n- Pictures of the weapons on the weapon wheel\n- A cheat menu on a tap of CHEAT\n\nFull notes: https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/v0.9-beta4",
+          "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/v0.9-beta4/OpenJKDF2-iOS-unsigned.ipa",
+          "size": 8360895,
+          "sha256": "9fde153105897ce8633436a0485326e879843f42e0c8ad8cc92a92c47c8dd3d9",
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "0.9.9",
           "buildVersion": "145",
           "marketingVersion": "v0.9-beta3",
           "date": "2026-11-14T00:02:08Z",
@@ -88,10 +99,10 @@
         }
       },
       "version": "0.9.9",
-      "versionDate": "2026-11-14T00:02:08Z",
-      "versionDescription": "New since v0.9-beta2:\n- BACTA on a tap\n- BACTA's number in the game's own HUD digits\n- LIGHT, IR and BACTA cleaned up\n- After your last bacta tank,\n- Mysteries of the Sith comes first in New Game\n- A CROSS looks the same however you hold it\n- A STAFF or an open FOLD next to another saber\n\nFull notes: https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/v0.9-beta3",
-      "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/v0.9-beta3/OpenJKDF2-iOS-unsigned.ipa",
-      "size": 5503999
+      "versionDate": "2026-12-20T02:33:05Z",
+      "versionDescription": "New since v0.9-beta3:\n- A new HUD look, SPLIT\n- STRIP\n- DIGITAL or MODERN numbers\n- CLASSIC, the game's own dials, is still what you start with,\n- One HUD panel in MENU's tray\n- MOVE & SIZE: put the buttons where you want them.\n- Pictures of the weapons on the weapon wheel\n- A cheat menu on a tap of CHEAT\n\nFull notes: https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/v0.9-beta4",
+      "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/v0.9-beta4/OpenJKDF2-iOS-unsigned.ipa",
+      "size": 8360895
     },
     {
       "name": "OpenMoTS",
@@ -115,6 +126,17 @@
         }
       ],
       "versions": [
+        {
+          "version": "0.9.9",
+          "buildVersion": "169",
+          "marketingVersion": "v0.9-beta4",
+          "date": "2026-12-20T02:33:05Z",
+          "localizedDescription": "New since v0.9-beta3:\n- A new HUD look, SPLIT\n- STRIP\n- DIGITAL or MODERN numbers\n- CLASSIC, the game's own dials, is still what you start with,\n- One HUD panel in MENU's tray\n- MOVE & SIZE: put the buttons where you want them.\n- Pictures of the weapons on the weapon wheel\n- A cheat menu on a tap of CHEAT\n\nFull notes: https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/v0.9-beta4",
+          "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/v0.9-beta4/OpenJKDF2-MotS-iOS-unsigned.ipa",
+          "size": 6194256,
+          "sha256": "ae109ea20738616be01166e5364b47ec13f49dca68f2f03230a798d4f7fdafe2",
+          "minOSVersion": "18.0"
+        },
         {
           "version": "0.9.9",
           "buildVersion": "145",
@@ -169,10 +191,10 @@
         }
       },
       "version": "0.9.9",
-      "versionDate": "2026-11-14T00:02:08Z",
-      "versionDescription": "New since v0.9-beta2:\n- BACTA on a tap\n- BACTA's number in the game's own HUD digits\n- LIGHT, IR and BACTA cleaned up\n- After your last bacta tank,\n- Mysteries of the Sith comes first in New Game\n- A CROSS looks the same however you hold it\n- A STAFF or an open FOLD next to another saber\n\nFull notes: https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/v0.9-beta3",
-      "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/v0.9-beta3/OpenJKDF2-MotS-iOS-unsigned.ipa",
-      "size": 5490725
+      "versionDate": "2026-12-20T02:33:05Z",
+      "versionDescription": "New since v0.9-beta3:\n- A new HUD look, SPLIT\n- STRIP\n- DIGITAL or MODERN numbers\n- CLASSIC, the game's own dials, is still what you start with,\n- One HUD panel in MENU's tray\n- MOVE & SIZE: put the buttons where you want them.\n- Pictures of the weapons on the weapon wheel\n- A cheat menu on a tap of CHEAT\n\nFull notes: https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/v0.9-beta4",
+      "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/v0.9-beta4/OpenJKDF2-MotS-iOS-unsigned.ipa",
+      "size": 6194256
     }
   ],
   "news": []
