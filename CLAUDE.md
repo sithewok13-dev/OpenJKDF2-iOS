@@ -199,18 +199,23 @@ everything on a phone.
 ## Rules
 
 - **Pushing publishes.** Any branch push (except docs-only changes) updates the
-  public `ios-latest` prerelease. Push only reviewed work, when the owner wants a
-  test build. Back up unreviewed work as a patch in the owner's private files repo
+  public `ios-latest` release, which is the repository's Latest release and the
+  top entry of the SideStore/AltStore source: every build goes to everyone (the
+  owner's call, Dec 2026). Push only reviewed work, when the owner wants a
+  build. Back up unreviewed work as a patch in the owner's private files repo
   (that also answers the uncommitted-changes stop hook).
 - **Releases:**
+  - Numbered releases are optional. A release is Latest until the next branch
+    build, whose `ios-latest` takes Latest back.
   - `vX.Y` tags, made by a manual run of `ios.yml` on the build branch with input
     `release=<tag>` (`gh workflow run ios.yml --ref <build branch> -f release=<tag>`).
     A pushed `v*` tag also makes a release, so never push tags by hand. The notes
     need the exact line `### What's in <tag>`, one line per paragraph or list item,
     and absolute links. Commit and push them only after the owner's go.
-  - **Before any public release or public text,** build a preview (phone and desktop
-    widths) and wait for the owner's explicit go, such as "Publish v0.4".
-  - A release run commits the updated SideStore/AltStore source
+  - **Before a numbered release or other public text** (README, website wording,
+    release notes), build a preview (phone and desktop widths) and wait for the
+    owner's explicit go, such as "Publish v0.4". Ordinary builds need no preview.
+  - Every build and release run commits the updated SideStore/AltStore source
     (`packaging/ios/altstore-source.json`) to the build branch: pull before
     pushing again, and never force-push it.
   - After publishing, download the IPA and verify: bundle id, no game data, the new

@@ -12,11 +12,14 @@
 #
 # Where the two .ipa files go (Jedi Knight and OpenMoTS, both every time):
 #   - a branch (pushed, or run by hand with "release" empty): the "ios-latest"
-#     prerelease (newest build)
+#     release (newest build), marked as the Latest release and added to the
+#     AltStore / SideStore source (the owner's call, Dec 2026: every new build
+#     goes to everyone)
 #   - a v* tag (v0.1, ...; a manual run with release=<tag>, or a pushed tag): a
 #     release for that tag (both apps since v0.4; v0.3 and older had Jedi
 #     Knight only), with docs/ios/RELEASE_NOTES.md as its text, marked as the
-#     latest release. A tag with a '-' in it (v0.2-beta1) becomes a prerelease
+#     latest release until the next branch build takes Latest back for
+#     ios-latest. A tag with a '-' in it (v0.2-beta1) becomes a prerelease
 #     and isn't marked latest.
 #     The run stops before building if the notes have no "### What's in <tag>"
 #     heading line, so a release can't go out with missing or stale notes.
@@ -283,8 +286,10 @@ jobs:
           if-no-files-found: error
 
       # Added: a stable direct link to the newest .ipa (no zip, works from Safari),
-      # and to the MotS one next to it. Branches only (pushed or run by hand): a
-      # release tag gets its own release (next step) and leaves this one alone.
+      # and to the MotS one next to it, marked as the repository's Latest
+      # release (the owner's call, Dec 2026: every new build is the main
+      # download). Branches only (pushed or run by hand): a release tag gets its
+      # own release (next step) and leaves this one alone.
       # (never from an experiment branch, exp/..., even run by hand: those keep run artifacts only)
       - name: Publish to "ios-latest" release
         if: ${{ !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/exp/') && env.RELEASE_TAG == '' }}
@@ -292,11 +297,11 @@ jobs:
         with:
           tag_name: ios-latest
           name: iOS latest build
-          prerelease: true
-          make_latest: false
+          prerelease: false
+          make_latest: true
           body: |
             Build ${{ env.SW_BUILD_NUMBER }} · ${{ env.SW_BUILD_DATE }}
-            Development build of OpenJKDF2 for iOS, rebuilt on every push (run ${{ github.run_number }}, commit ${{ github.sha }}). It can be broken; the latest stable release is at ${{ github.server_url }}/${{ github.repository }}/releases/latest
+            The newest build of OpenJKDF2 for iOS, rebuilt on every push (run ${{ github.run_number }}, commit ${{ github.sha }}). Full guide: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/docs/ios/RELEASE_NOTES.md
             Two apps, both unsigned: sign and install them with a sideloading tool. They install side by side, each with its own folder in the Files app (with a free Apple ID, each one counts toward its limit of 3 sideloaded apps).
             - **OpenJKDF2-iOS-unsigned.ipa**: Jedi Knight (the OpenJKDF2 app). Game data goes in Files > On My iPhone > OpenJKDF2 > jk1. Setup guide: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/docs/ios/README.md
             - **OpenJKDF2-MotS-iOS-unsigned.ipa**: Mysteries of the Sith (the OpenMoTS app). Newer and less tested than Jedi Knight, but it has run on an iPhone. Its game data goes in Files > On My iPhone > OpenMoTS > mots: copy the Episode, Resource and MUSIC folders of your Mysteries of the Sith install into it. Setup: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/docs/ios/README.md#mysteries-of-the-sith
@@ -304,6 +309,52 @@ jobs:
             OpenJKDF2-iOS-unsigned.ipa
             OpenJKDF2-MotS-iOS-unsigned.ipa
           fail_on_unmatched_files: true
+
+      # Added: the AltStore / SideStore source gets the build just put on
+      # ios-latest, at the top, for both apps: version, build number (the run's,
+      # rising), size, SHA-256, date, a download link to ios-latest
+      # (update_altstore_source.py --tag ios-latest), committed to the default
+      # branch with GITHUB_TOKEN, [skip ci] and in paths-ignore, so it starts no
+      # build. Every build that replaces ios-latest's files must do this, or the
+      # source's build number wouldn't match the file. continue-on-error: the
+      # release itself is already out.
+      - name: Add this build to the AltStore / SideStore source
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/exp/') && env.RELEASE_TAG == '' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          trap 'echo "::warning::The AltStore / SideStore source was not updated for build ${SW_BUILD_NUMBER}."' ERR
+          SRC="$RUNNER_TEMP/altstore-source"
+          rm -rf "$SRC"
+          git clone --quiet --depth 1 --branch "$SOURCE_BRANCH" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$SRC"
+          git -C "$SRC" config user.name "github-actions[bot]"
+          git -C "$SRC" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          DESC=$(printf 'Build %s · %s: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/%s/blob/%s/docs/ios/RELEASE_NOTES.md' "$SW_BUILD_NUMBER" "$SW_BUILD_DATE" "$GITHUB_REPOSITORY" "$SOURCE_BRANCH")
+          for attempt in 1 2 3; do
+            python3 -I packaging/ios/update_altstore_source.py \
+              --source "$SRC/packaging/ios/altstore-source.json" \
+              --tag ios-latest --description "$DESC" \
+              --ipa OpenJKDF2-iOS-unsigned.ipa --ipa OpenJKDF2-MotS-iOS-unsigned.ipa
+            if git -C "$SRC" diff --quiet; then
+              echo "The source already has build ${SW_BUILD_NUMBER}"
+              break
+            fi
+            git -C "$SRC" commit --quiet -am "iOS: build ${SW_BUILD_NUMBER} in the AltStore / SideStore source [skip ci]"
+            if git -C "$SRC" push --quiet origin "HEAD:${SOURCE_BRANCH}"; then
+              echo "Added build ${SW_BUILD_NUMBER} to the source on ${SOURCE_BRANCH}"
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              false # gives up (the warning above)
+            fi
+            git -C "$SRC" fetch --quiet --depth 1 origin "$SOURCE_BRANCH"
+            git -C "$SRC" reset --quiet --hard FETCH_HEAD
+          done
+          rm -rf "$SRC"
 
       # Added: a release tag (v0.1, ...) becomes a release, shown as the
       # repository's latest, with the release notes from the tagged commit and
