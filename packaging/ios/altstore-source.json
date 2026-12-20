@@ -36,6 +36,17 @@
       "versions": [
         {
           "version": "0.9.9",
+          "buildVersion": "170",
+          "marketingVersion": "build 170",
+          "date": "2026-12-20T03:07:59Z",
+          "localizedDescription": "Build 170 · 2026-12-20: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
+          "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/ios-latest/OpenJKDF2-iOS-unsigned.ipa",
+          "size": 8360894,
+          "sha256": "7dc40821320c1c12e7ef2b63f4bdcf193e3a68e97a9c3862525274d733503a48",
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "0.9.9",
           "buildVersion": "169",
           "marketingVersion": "v0.9-beta4",
           "date": "2026-12-20T02:33:05Z",
@@ -99,10 +110,10 @@
         }
       },
       "version": "0.9.9",
-      "versionDate": "2026-12-20T02:33:05Z",
-      "versionDescription": "New since v0.9-beta3:\n- A new HUD look, SPLIT\n- STRIP\n- DIGITAL or MODERN numbers\n- CLASSIC, the game's own dials, is still what you start with,\n- One HUD panel in MENU's tray\n- MOVE & SIZE: put the buttons where you want them.\n- Pictures of the weapons on the weapon wheel\n- A cheat menu on a tap of CHEAT\n\nFull notes: https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/v0.9-beta4",
-      "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/v0.9-beta4/OpenJKDF2-iOS-unsigned.ipa",
-      "size": 8360895
+      "versionDate": "2026-12-20T03:07:59Z",
+      "versionDescription": "Build 170 · 2026-12-20: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
+      "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/ios-latest/OpenJKDF2-iOS-unsigned.ipa",
+      "size": 8360894
     },
     {
       "name": "OpenMoTS",
@@ -126,6 +137,17 @@
         }
       ],
       "versions": [
+        {
+          "version": "0.9.9",
+          "buildVersion": "170",
+          "marketingVersion": "build 170",
+          "date": "2026-12-20T03:07:59Z",
+          "localizedDescription": "Build 170 · 2026-12-20: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
+          "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/ios-latest/OpenJKDF2-MotS-iOS-unsigned.ipa",
+          "size": 6194256,
+          "sha256": "bfc91cd9c0e7b58a10aa250312cf31f79ac51a97cee184e4470cd4aa74b19ae9",
+          "minOSVersion": "18.0"
+        },
         {
           "version": "0.9.9",
           "buildVersion": "169",
@@ -191,9 +213,9 @@
         }
       },
       "version": "0.9.9",
-      "versionDate": "2026-12-20T02:33:05Z",
-      "versionDescription": "New since v0.9-beta3:\n- A new HUD look, SPLIT\n- STRIP\n- DIGITAL or MODERN numbers\n- CLASSIC, the game's own dials, is still what you start with,\n- One HUD panel in MENU's tray\n- MOVE & SIZE: put the buttons where you want them.\n- Pictures of the weapons on the weapon wheel\n- A cheat menu on a tap of CHEAT\n\nFull notes: https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/v0.9-beta4",
-      "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/v0.9-beta4/OpenJKDF2-MotS-iOS-unsigned.ipa",
+      "versionDate": "2026-12-20T03:07:59Z",
+      "versionDescription": "Build 170 · 2026-12-20: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
+      "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/ios-latest/OpenJKDF2-MotS-iOS-unsigned.ipa",
       "size": 6194256
     }
   ],
