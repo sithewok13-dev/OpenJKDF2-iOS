@@ -255,7 +255,7 @@ everything on a phone.
     (`1-red.png`...; the first is the app's icon); `packaging/ios/icon_choices.sh`
     makes the asset catalog (actool), the icon keys, `SWIconChoices` and
     `IconChoice-<name>.png` thumbnails. Jedi Knight: red, blue, green, purple,
-    yellow (the owner's). MotS: one (Mara in stained glass, the owner's) until the owner adds more
+    yellow (the owner's). MotS: one (Mara Jade with her violet saber, the owner's; the stained glass one before) until the owner adds more
     icons: drop the PNGs in and the row appears.
   - FPS (tray): tap = show/hide the FPS readout; hold 0.45 s (ring) = 60 <-> 120
     ("FPS 60", default 60) with a toast and a haptic. Remembered

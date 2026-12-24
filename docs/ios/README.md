@@ -502,7 +502,7 @@ not a button. OpenMoTS shows its own the same way.
     a red (the default), blue, green, purple or yellow saber. Tap one and the
     icon changes; iOS shows a notice saying so. Sometimes iOS only shows the
     new icon after the phone restarts, and the app says so. OpenMoTS has one
-    icon for now (Mara Jade in stained glass), so no ICON row.
+    icon for now (Mara Jade with her violet saber), so no ICON row.
 
   A tap on a choice changes it at once, and a tap on a row's name puts that
   row back (CLASSIC, DIGITAL, 100%, 100%; ICON's name goes back to red). On
