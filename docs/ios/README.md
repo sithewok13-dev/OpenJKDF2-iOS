@@ -142,8 +142,8 @@ AltStore:
    Install the one for the game you have, or both.
 4. Then copy your game files: [3. Copy the game files to your iPhone](#3-copy-the-game-files-to-your-iphone).
 
-The source always has the newest numbered release, betas included (not the
-"iOS latest build" below). The rest of this section is for installing the
+The source always has the newest build, the same one as the "iOS latest
+build" below. The rest of this section is for installing the
 `.ipa` file yourself, with any tool.
 
 ### Download the .ipa
@@ -155,11 +155,11 @@ depending on the tool you use below. (The other file there,
 `OpenJKDF2-MotS-iOS-unsigned.ipa`, is the Mysteries of the Sith app: see
 [Mysteries of the Sith](#mysteries-of-the-sith).)
 
-There is also an
-["iOS latest build"](https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/ios-latest)
-pre-release. It's rebuilt automatically every time the code changes, so it
-has the newest fixes, but it may also be broken. Use the latest release unless
-you're testing a fix.
+The latest release is the
+["iOS latest build"](https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/tag/ios-latest).
+It's rebuilt automatically every time the code changes, so it has the newest
+fixes. The older numbered releases, such as v0.9-beta4, are on the Releases
+page too.
 
 ### Sign and install it
 
@@ -1905,8 +1905,8 @@ Things to know:
   (`mots/player`) included.
 - **Updating:** install a newer `OpenJKDF2-MotS-iOS-unsigned.ipa` with the same
   tool and Apple ID, as for OpenJKDF2. It replaces the app and keeps your
-  files and saves. That includes going from the OpenMoTS test build on the
-  "iOS latest build" pre-release to a release.
+  files and saves. That includes going between the "iOS latest build" and an
+  older numbered release.
 - *Expansions & Mods* in OpenMoTS has no entry for Jedi Knight: open the
   OpenJKDF2 app instead.
 - The **Force wheel** shows the 17 Force powers you can use in Mysteries of

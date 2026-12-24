@@ -20,7 +20,7 @@ You need an iPhone or iPad with iOS 18 or newer. The app isn't on the App Store,
 
 Then copy your game files to the app: [Copy the game files](https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/HEAD/docs/ios/README.md#3-copy-the-game-files-to-your-iphone).
 
-AltStore here means AltStore Classic; AltStore PAL can't install it. Betas and the newest test build are on the [releases page](https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases).
+AltStore here means AltStore Classic; AltStore PAL can't install it. The newest build, and the older numbered releases with their notes, are on the [releases page](https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases).
 
 ## Mysteries of the Sith
 

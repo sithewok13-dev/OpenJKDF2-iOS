@@ -753,7 +753,7 @@ The setup guide has more, including co-op saves and opening a port on your route
 
 **Easiest, with SideStore or AltStore:** set one of them up first, with its own instructions. Then, on your iPhone, tap [Add to SideStore](https://sithewok13-dev.github.io/OpenJKDF2-iOS/#add-sidestore) or [Add to AltStore](https://sithewok13-dev.github.io/OpenJKDF2-iOS/#add-altstore) and confirm. If that doesn't open the app, open it yourself, go to *Sources*, tap **+** and paste this address: `https://raw.githubusercontent.com/sithewok13-dev/OpenJKDF2-iOS/HEAD/packaging/ios/altstore-source.json`
 
-The source, *OpenJKDF2 for iOS (unofficial)*, lists **OpenJKDF2** (Jedi Knight) and **OpenMoTS** (Mysteries of the Sith). Install the one for your game, or both, then carry on from step 3 below. It always has the newest numbered release, betas included, and you update the apps there too.
+The source, *OpenJKDF2 for iOS (unofficial)*, lists **OpenJKDF2** (Jedi Knight) and **OpenMoTS** (Mysteries of the Sith). Install the one for your game, or both, then carry on from step 3 below. It always has the newest build, and you update the apps there too.
 
 **Or with any sideloading tool:**
 
@@ -765,13 +765,13 @@ The source, *OpenJKDF2 for iOS (unofficial)*, lists **OpenJKDF2** (Jedi Knight) 
 
 The setup guide covers each step, including Developer Mode and "Untrusted Developer": https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/HEAD/docs/ios/README.md#2-install-the-app
 
-**Updating from an older version:** if you installed from the source, update the app in SideStore or AltStore. Otherwise, sideload the new `.ipa` with the same tool and Apple ID. It replaces the app and keeps your game files and saves, and files in `jk1` (or `mots`) stay where they are. (With a different tool or Apple ID, iOS may install it as a separate app with an empty folder: the guide explains how to move your files over.) **Tried a test build** from the *iOS latest build* prerelease? Install this release over it the same way: it keeps its files and saves too.
+**Updating from an older version:** if you installed from the source, update the app in SideStore or AltStore. Otherwise, sideload the new `.ipa` with the same tool and Apple ID. It replaces the app and keeps your game files and saves, and files in `jk1` (or `mots`) stay where they are. (With a different tool or Apple ID, iOS may install it as a separate app with an empty folder: the guide explains how to move your files over.) Going between this release and the newer *iOS latest build*? Install one over the other the same way: it keeps its files and saves too.
 
 **Your saves** are in the Files app: *OpenJKDF2 > jk1 > player*, or *OpenMoTS > mots > player*. (If you put the game files somewhere else in the app's folder, the `player` folder is next to them.) Copy it somewhere safe now and then, and always before you delete an app: deleting an app deletes its folder, game files and saves included.
 
-**Download:** under *Assets* below (not the *Source code* files): `OpenJKDF2-iOS-unsigned.ipa` is Jedi Knight (OpenJKDF2), and `OpenJKDF2-MotS-iOS-unsigned.ipa` is Mysteries of the Sith (OpenMoTS). The *iOS latest build* prerelease, also on the Releases page, is rebuilt automatically after every code change and may be broken: use this release.
+**Download:** under *Assets* below (not the *Source code* files): `OpenJKDF2-iOS-unsigned.ipa` is Jedi Knight (OpenJKDF2), and `OpenJKDF2-MotS-iOS-unsigned.ipa` is Mysteries of the Sith (OpenMoTS). The *iOS latest build*, also on the Releases page, is rebuilt automatically after every code change, so it has the newest fixes.
 
-**Found a bug?** Please report it here, not to the upstream OpenJKDF2 project, and say you're on **v0.9-beta4** and which app, OpenJKDF2 or OpenMoTS (AltStore and Settings show 0.9.9 for both: that's the engine's version): https://github.com/sithewok13-dev/OpenJKDF2-iOS/issues
+**Found a bug?** Please report it here, not to the upstream OpenJKDF2 project, and say which build you're on (under MENU's tray, such as *build 80 · Nov 9*) and which app, OpenJKDF2 or OpenMoTS (AltStore and Settings show 0.9.9 for both: that's the engine's version): https://github.com/sithewok13-dev/OpenJKDF2-iOS/issues
 
 ---
 
