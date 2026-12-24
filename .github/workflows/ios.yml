@@ -16,7 +16,10 @@
 #     tag moved to the commit built), marked as the Latest release and added to
 #     the AltStore / SideStore source (the owner's call, Dec 2026: every new
 #     build goes to everyone). These runs take turns (concurrency, below), so
-#     the source's size and SHA-256 always match the files on ios-latest.
+#     one never overwrites ios-latest's files while another writes the source.
+#     A release run has its own group and can run beside one; both commit the
+#     source, each its own entry, and the source step's retries take care of
+#     the race.
 #   - any other branch: nothing is published; the two .ipa files are kept as
 #     the run's artifacts
 #   - a v* tag (v0.1, ...; a manual run with release=<tag>, or a pushed tag): a
