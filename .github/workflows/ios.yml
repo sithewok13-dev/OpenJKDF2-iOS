@@ -11,14 +11,18 @@
 # Knight with a Documents folder of its own (MotS data goes in Documents/mots).
 #
 # Where the two .ipa files go (Jedi Knight and OpenMoTS, both every time):
-#   - a branch (pushed, or run by hand with "release" empty): the "ios-latest"
-#     release (newest build), marked as the Latest release and added to the
-#     AltStore / SideStore source (the owner's call, Dec 2026: every new build
-#     goes to everyone)
+#   - the build branch (the repository's default branch; pushed, or run by
+#     hand with "release" empty): the "ios-latest" release (newest build, its
+#     tag moved to the commit built), marked as the Latest release and added to
+#     the AltStore / SideStore source (the owner's call, Dec 2026: every new
+#     build goes to everyone). These runs take turns (concurrency, below), so
+#     the source's size and SHA-256 always match the files on ios-latest.
+#   - any other branch: nothing is published; the two .ipa files are kept as
+#     the run's artifacts
 #   - a v* tag (v0.1, ...; a manual run with release=<tag>, or a pushed tag): a
 #     release for that tag (both apps since v0.4; v0.3 and older had Jedi
 #     Knight only), with docs/ios/RELEASE_NOTES.md as its text, marked as the
-#     latest release until the next branch build takes Latest back for
+#     latest release until the next build-branch build takes Latest back for
 #     ios-latest. A tag with a '-' in it (v0.2-beta1) becomes a prerelease
 #     and isn't marked latest.
 #     The run stops before building if the notes have no "### What's in <tag>"
@@ -75,18 +79,33 @@ on:
         default: ''
 
 concurrency:
-  # One run at a time per branch or tag. A new push to a branch cancels that
-  # branch's older run. A release (a pushed v* tag, or a manual run with
-  # release=<tag>) has a group of its own, so a push to the branch doesn't
-  # cancel it, and it is never cancelled halfway (run again, the new run waits
-  # for the old one).
-  group: ${{ inputs.release != '' && format('ios-release-{0}', inputs.release) || format('ios-{0}', github.ref) }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.release == '' }}
+  # One run at a time per branch or tag. A release (a pushed v* tag, or a
+  # manual run with release=<tag>) has a group of its own, so a push to the
+  # branch doesn't cancel it, and it is never cancelled halfway (run again, the
+  # new run waits for the old one).
+  # Added: the build branch's ordinary runs (the ones that publish ios-latest
+  # and its entry in the AltStore / SideStore source) are never cancelled
+  # either: one cancelled between the upload and the source update, or two
+  # publishing at once, left the source's SHA-256 not matching the download.
+  # A newer push waits for the run in progress (a newer one still replaces a
+  # run that is only waiting). Pushes to other branches cancel their branch's
+  # older run, as before.
+  group: >-
+    ${{ inputs.release != '' && format('ios-release-{0}', inputs.release)
+    || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && 'ios-publish-latest')
+    || format('ios-{0}', github.ref) }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.release == '' && github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
 
 env:
   # The release this run publishes: the pushed v* tag, or the tag a manual run
   # was asked to create (inputs.release); empty for ordinary branch builds.
   RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release }}
+  # Added: 'true' when this run publishes ios-latest and its source entry: an
+  # ordinary run (no release) of the build branch, the repository's default
+  # branch. Never another branch's: that would put its build on ios-latest,
+  # and its own copy of update_altstore_source.py would write the build
+  # branch's source.
+  PUBLISH_LATEST: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && !startsWith(github.ref, 'refs/tags/v') && inputs.release == '' }}
   # ANGLE branch chromium/8060 (Sept 15 2026), from the github.com/google/angle mirror.
   ANGLE_REV: 4b7308a36376199c095ccb0ab69b773daa8b9fbe
   ANGLE_CACHE_VERSION: v1
@@ -288,11 +307,11 @@ jobs:
       # Added: a stable direct link to the newest .ipa (no zip, works from Safari),
       # and to the MotS one next to it, marked as the repository's Latest
       # release (the owner's call, Dec 2026: every new build is the main
-      # download). Branches only (pushed or run by hand): a release tag gets its
-      # own release (next step) and leaves this one alone.
-      # (never from an experiment branch, exp/..., even run by hand: those keep run artifacts only)
+      # download). The build branch only (pushed or run by hand, PUBLISH_LATEST):
+      # a release tag gets its own release (below) and leaves this one alone,
+      # and other branches (exp/... and the rest) keep run artifacts only.
       - name: Publish to "ios-latest" release
-        if: ${{ !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/exp/') && env.RELEASE_TAG == '' }}
+        if: env.PUBLISH_LATEST == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ios-latest
@@ -310,6 +329,22 @@ jobs:
             OpenJKDF2-MotS-iOS-unsigned.ipa
           fail_on_unmatched_files: true
 
+      # Added: the ios-latest tag moved to the commit just built, so the
+      # release's "Source code" downloads are this build's code (the step
+      # above only creates the tag, at the first build, and never moves it).
+      # GITHUB_TOKEN's ref changes start no runs (and ios-latest isn't a v*
+      # tag). continue-on-error: the build is out either way.
+      - name: Move the "ios-latest" tag to this commit
+        if: env.PUBLISH_LATEST == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --silent -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/ios-latest" \
+            -f sha="$GITHUB_SHA" -F force=true
+          echo "ios-latest is at ${GITHUB_SHA}"
+
       # Added: the AltStore / SideStore source gets the build just put on
       # ios-latest, at the top, for both apps: version, build number (the run's,
       # rising), size, SHA-256, date, a download link to ios-latest
@@ -319,7 +354,7 @@ jobs:
       # source's build number wouldn't match the file. continue-on-error: the
       # release itself is already out.
       - name: Add this build to the AltStore / SideStore source
-        if: ${{ !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/exp/') && env.RELEASE_TAG == '' }}
+        if: env.PUBLISH_LATEST == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

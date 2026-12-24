@@ -4,9 +4,10 @@ An unofficial iPhone/iPad build of OpenJKDF2 (Jedi Knight: Dark Forces II), with
 touch controls. The owner plays it on an iPhone, isn't a programmer, and reads
 everything on a phone.
 
-- **Build branch:** `claude/openjkdf2-ios-build-2gcr9s` (the default branch). Test
-  builds are pushed to `test`. Links to files in the repo use `HEAD`, not a branch
-  name, so they keep working.
+- **Build branch:** `claude/openjkdf2-ios-build-2gcr9s` (the default branch); its
+  pushes are the test builds. Compile checks go to `exp/*` branches (CI run by hand,
+  nothing published). Links to files in the repo use `HEAD`, not a branch name, so
+  they keep working.
 - **iOS code:** `src/Platform/iOS/` (`iosTouch.m` overlay, `iosSafeArea.c` HUD
   margins). The enhanced gameplay shared by every platform (`JK_ENHANCED`:
   sabers, stances, photo modes, `iosGame.c` engine helpers) is in `src/Enhanced/`.
@@ -198,14 +199,16 @@ everything on a phone.
 
 ## Rules
 
-- **Pushing publishes.** Any branch push (except docs-only changes) updates the
-  public `ios-latest` release, which is the repository's Latest release and the
-  top entry of the SideStore/AltStore source: every build goes to everyone (the
-  owner's call, Dec 2026). Push only reviewed work, when the owner wants a
+- **Pushing publishes.** A push to the build branch (except docs-only changes)
+  updates the public `ios-latest` release (its tag moved to the built commit),
+  which is the repository's Latest release and the top entry of the
+  SideStore/AltStore source: every build goes to everyone (the owner's call, Dec
+  2026). Those runs take turns and are never cancelled, so the source's checksums
+  match the files. Other branches publish nothing (run artifacts only). Push only reviewed work, when the owner wants a
   build. Back up unreviewed work as a patch in the owner's private files repo
   (that also answers the uncommitted-changes stop hook).
 - **Releases:**
-  - Numbered releases are optional. A release is Latest until the next branch
+  - Numbered releases are optional. A release is Latest until the next build-branch
     build, whose `ios-latest` takes Latest back.
   - `vX.Y` tags, made by a manual run of `ios.yml` on the build branch with input
     `release=<tag>` (`gh workflow run ios.yml --ref <build branch> -f release=<tag>`).
