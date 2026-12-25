@@ -33,6 +33,10 @@ void iosAngle_SwapBuffers(void);
 // of play: frames a second, ms per frame).
 void iosAngle_MarkGameFrame(void);
 
+// A wait of ns on the main thread that runs its run loop instead of sleeping
+// (a sleeping main thread has UIKit hold the touches back)
+void iosAngle_WaitRunLoop(uint64_t ns);
+
 // eglSwapInterval. 0 = tear, 1 = vsync. iOS always composites on vsync, so 0
 // only means "don't block", it can't actually tear.
 void iosAngle_SetSwapInterval(int interval);

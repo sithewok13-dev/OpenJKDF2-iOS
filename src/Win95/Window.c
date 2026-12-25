@@ -1346,7 +1346,13 @@ void Window_SdlUpdate()
         if (sampleTime_delay >= menu_framelimit_amt_ms) {
             sampleTime_delay = menu_framelimit_amt_ms;
         }
+#ifdef TARGET_IOS
+        // Added: in the main run loop, not asleep (iosAngle_WaitRunLoop): a
+        // sleeping main thread has UIKit hold touches back in the menus
+        iosAngle_WaitRunLoop((uint64_t)sampleTime_delay * 1000000ull);
+#else
         SDL_Delay(sampleTime_delay);
+#endif
     }
     else
     {

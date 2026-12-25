@@ -9,6 +9,8 @@
 #include <stdint.h>
 #include <time.h>
 
+#include <CoreFoundation/CoreFoundation.h> // (CFRunLoopRunInMode: the waits below)
+
 #include <SDL.h>
 #include <SDL_metal.h>
 
@@ -187,6 +189,26 @@ static uint64_t iosAngle_Ns(void)
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
 
+// A wait spent in the main run loop, not asleep: UIKit hands the touches
+// over as they come and gets the idle moments it needs (as the Raze and DOOM
+// ports' IOS_WaitRunLoop). A sleeping main thread has UIKit hold touches back,
+// for seconds at a time. Any wait on the main thread must be this one; only
+// the last fraction of a millisecond is slept, for an exact end.
+void iosAngle_WaitRunLoop(uint64_t ns)
+{
+    const uint64_t until = iosAngle_Ns() + ns;
+    for (;;) {
+        const uint64_t now = iosAngle_Ns();
+        if (now + 200000ull >= until) break;
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, (double)(until - now - 100000ull) * 1e-9, 1); // (1: back after a source is handled)
+    }
+    const uint64_t now = iosAngle_Ns();
+    if (now < until) {
+        struct timespec ts = { 0, (long)(until - now) };
+        nanosleep(&ts, NULL);
+    }
+}
+
 // The tray's FPS at 60 on a 120 Hz screen: the screen is asked for 60, but
 // frames could still come at the screen's 120 (vsync), so they are kept at
 // least 1/60 s apart here (the waits are battery saved). At 120 the screen
@@ -204,9 +226,7 @@ static void iosAngle_FrameCap(void)
     // (far behind, after a pause or a load: from now on)
     if (next == 0 || now > next + period) next = now;
     if (now < next) {
-        const uint64_t wait = next - now;
-        struct timespec ts = { (time_t)(wait / 1000000000ull), (long)(wait % 1000000000ull) };
-        nanosleep(&ts, NULL);
+        iosAngle_WaitRunLoop(next - now); // (in the run loop: see above)
     }
     next += period;
 }
