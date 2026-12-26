@@ -1710,7 +1710,7 @@ int jkDev_Custom_ToggleNoclip()
 //   MAP     "5858lvr" / "cartograph" (the whole map and everything on it, on the automap)
 // Only what a switch turned on is turned off by it again (jkDev_aSwitchOwned): one the player typed stays.
 // All of them that a switch turned on end at a new level and at a game loaded (jkDev_Custom_SwitchesEnd,
-// from jkDev_Custom_SithEwokRestored), and when the overlay's CHEAT is hidden (iosGame_CheatSwitchesOff).
+// from jkDev_Custom_LevelOpened and jkDev_Custom_GameLoaded), and when the overlay's CHEAT is hidden (iosGame_CheatSwitchesOff).
 // Flying while noclip is on: kept as wanted (jkDev_bSwitchFly) and flown as noclip ends.
 static int jkDev_aSwitchOwned[JKDEV_SWITCH_NUM];
 static int jkDev_bSwitchFly = 0;
@@ -2207,7 +2207,6 @@ int jkDev_Custom_ToggleSithEwok()
 void jkDev_Custom_SithEwokRestored()
 {
     jkDev_pSithEwokPlayer = NULL;
-    jkDev_Custom_SwitchesEnd(); // (the cheat menu's switches: all off, those it turned on)
 }
 
 // Added: a game loaded (sithGamesave_RestoreFile): as above, and no weapon put back from the last level
@@ -2223,6 +2222,7 @@ void jkDev_Custom_GameLoaded()
     iosSaberThrowJk_GameLoaded(); // (Jedi Knight's: the loaded game's thrown sabers taken away at once)
 #endif
     jkDev_Custom_SithEwokRestored();
+    jkDev_Custom_SwitchesEnd(); // (the cheat menu's switches: all off, those it turned on)
     jkDev_sithEwokWeaponBack = -1;
     jkDev_sithEwokPowerBack = -1; // (the loaded game's own power selected)
 
@@ -2408,6 +2408,8 @@ void jkDev_Custom_LevelOpened()
     iosGame_ForgetLastWeapon(); // (LAST WPN: nothing from the last level)
 #endif
     jkDev_bCheatedThisLevel = 0; // (a new level: no cheat used in it yet)
+    jkDev_Custom_SwitchesEnd(); // (the cheat menu's switches: all off, those it turned on; not at jkDev_Open,
+                                // which also runs as the game's menu closes)
 #ifdef PLATFORM_ENET
     jkDev_hostAddrAt = (sithNet_isMulti && sithNet_isServer) ? sithTime_g_secGameTime + 2.0 : -1.0;
 #endif
