@@ -36,13 +36,13 @@
       "versions": [
         {
           "version": "0.9.9",
-          "buildVersion": "174",
-          "marketingVersion": "build 174",
-          "date": "2026-12-25T19:36:16Z",
-          "localizedDescription": "Build 174 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
+          "buildVersion": "175",
+          "marketingVersion": "build 175",
+          "date": "2026-12-26T16:02:33Z",
+          "localizedDescription": "Build 175 · 2026-12-26: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
           "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/ios-latest/OpenJKDF2-iOS-unsigned.ipa",
-          "size": 8360750,
-          "sha256": "bdbb4363d0eea3ddd49ae4b9575c2c7e251c6a59d3add34e3b461931a717a5d8",
+          "size": 8360729,
+          "sha256": "4e268de87c36e63aa3777e3b483a282b47f8895497a96d3ab49f5a3a07fe6298",
           "minOSVersion": "18.0"
         },
         {
@@ -110,10 +110,10 @@
         }
       },
       "version": "0.9.9",
-      "versionDate": "2026-12-25T19:36:16Z",
-      "versionDescription": "Build 174 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
+      "versionDate": "2026-12-26T16:02:33Z",
+      "versionDescription": "Build 175 · 2026-12-26: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
       "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/ios-latest/OpenJKDF2-iOS-unsigned.ipa",
-      "size": 8360750
+      "size": 8360729
     },
     {
       "name": "OpenMoTS",
@@ -139,13 +139,13 @@
       "versions": [
         {
           "version": "0.9.9",
-          "buildVersion": "174",
-          "marketingVersion": "build 174",
-          "date": "2026-12-25T19:36:16Z",
-          "localizedDescription": "Build 174 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
+          "buildVersion": "175",
+          "marketingVersion": "build 175",
+          "date": "2026-12-26T16:02:33Z",
+          "localizedDescription": "Build 175 · 2026-12-26: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
           "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/ios-latest/OpenJKDF2-MotS-iOS-unsigned.ipa",
-          "size": 6147629,
-          "sha256": "505776d82767d91f8f3508eabaa1bc389eedd20ea915af3ac95621cb97f452b5",
+          "size": 6147615,
+          "sha256": "00a825f8fa0ad1097c5ece9d95558978e2656e26794c2e11752d42d80bb01527",
           "minOSVersion": "18.0"
         },
         {
@@ -213,10 +213,10 @@
         }
       },
       "version": "0.9.9",
-      "versionDate": "2026-12-25T19:36:16Z",
-      "versionDescription": "Build 174 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
+      "versionDate": "2026-12-26T16:02:33Z",
+      "versionDescription": "Build 175 · 2026-12-26: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/OpenJKDF2-iOS/blob/claude/openjkdf2-ios-build-2gcr9s/docs/ios/RELEASE_NOTES.md",
       "downloadURL": "https://github.com/sithewok13-dev/OpenJKDF2-iOS/releases/download/ios-latest/OpenJKDF2-MotS-iOS-unsigned.ipa",
-      "size": 6147629
+      "size": 6147615
     }
   ],
   "news": []
