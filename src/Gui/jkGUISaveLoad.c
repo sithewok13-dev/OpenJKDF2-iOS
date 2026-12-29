@@ -250,6 +250,10 @@ void jkGuiSaveLoad_PopulateList()
                 {
                     if ( pLowLevelHS->fileRead(v2, &saveHeader, sizeof(sithGamesave_Header)) == sizeof(sithGamesave_Header) && (saveHeader.version == 6 || saveHeader.version == 0x7D6) ) // MOTS altered: 6 -> 0x7D6 // Added: pHS -> pLowLevelHS
                     {
+                        // Added: a broken save's names may not end inside them (the search, and the cut at '~', ran past the name)
+                        saveHeader.saveName[(sizeof(saveHeader.saveName) / sizeof(saveHeader.saveName[0])) - 1] = 0;
+                        saveHeader.episodeName[sizeof(saveHeader.episodeName) - 1] = 0;
+                        saveHeader.jklName[sizeof(saveHeader.jklName) - 1] = 0;
                         v3 = __wcschr(saveHeader.saveName, U'~');
                         v4 = v3;
                         if ( v3 )
