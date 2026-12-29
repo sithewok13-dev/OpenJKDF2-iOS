@@ -98,19 +98,11 @@ static nlohmann::json stdJSON_OpenAndReadFile(const char* pFpath)
         return json_file;
     }
 
-    // Added: a file that doesn't parse (cut short: the app killed while it
-    // was being written, or the disk full) or that isn't an object read as
-    // empty, not thrown: the throw ended the app at every launch until the
-    // file was deleted, and a non-object made the next key's write throw
     std::ifstream i(json_path);
-    nlohmann::json parsed = nlohmann::json::parse(i, nullptr, false);
+    i >> json_file;
     i.close();
-    if (parsed.is_discarded() || !parsed.is_object()) {
-        stdPlatform_Printf("WARN: stdJSON: `%s` isn't a JSON object, read as empty.\n", pFpath);
-        return json_file;
-    }
 
-    return parsed;
+    return json_file;
 }
 
 #if 0
@@ -150,32 +142,17 @@ static int stdJSON_WriteToFile(const char* pFpath, nlohmann::json& json_file)
         return 0;
     }
 
-    // Added: written whole to a file beside it, then renamed over it, so the
-    // file is always either the old one or the new one, never cut short
     fs::path json_path = {pFpath};
-    fs::path tmp_path = json_path;
-    tmp_path += ".tmp";
-    std::ofstream o(tmp_path);
+    std::ofstream o(json_path);
     if (!o)
     {
         stdPlatform_Printf("ERROR: Failed to open `%s`!\n", pFpath);
         return 0;
     }
     o << json_file.dump(4, ' ', true);
-    o.close();
     if (!o)
     {
         stdPlatform_Printf("ERROR: Failed to write `%s`!\n", pFpath);
-        std::error_code ec;
-        fs::remove(tmp_path, ec);
-        return 0;
-    }
-    std::error_code ec;
-    fs::rename(tmp_path, json_path, ec);
-    if (ec)
-    {
-        stdPlatform_Printf("ERROR: Failed to write `%s`!\n", pFpath);
-        fs::remove(tmp_path, ec);
         return 0;
     }
     return 1;
