@@ -145,7 +145,15 @@ static void TestText(void)
 	IOSTouchLayout_Parse("garbage;FOO:1,2;JUMP:3;SAVE:4,5x;FIRE:1e9,-7;NEXTWPN:nan,2;;:1,1", names, 5, px, py, NULL, NULL);
 	CHECK(px[1] == 0.0f && py[1] == 0.0f, "JUMP without a y skipped");
 	CHECK(px[4] == 0.0f && py[4] == 0.0f, "SAVE with junk after skipped");
-	CHECK(px[0] == IOSTOUCHLAYOUT_SEARCH && py[0] == -7.0f, "a huge offset cut (%.1f)", px[0]);
+	CHECK(px[0] == IOSTOUCHLAYOUT_MOVE_MAX && py[0] == -7.0f, "a huge offset cut (%.1f)", px[0]);
+	// a long move (across a big phone: more than a drop's search) kept whole
+	{
+		float lx[5] = { -760.0f, 0, 0, 0, 0 }, ly[5] = { 0, -650.0f, 0, 0, 0 }, rx[5], ry[5];
+		char t[256];
+		CHECK(IOSTouchLayout_Format(names, 5, lx, ly, NULL, t, sizeof(t)) > 0, "a long move written");
+		IOSTouchLayout_Parse(t, names, 5, rx, ry, NULL, NULL);
+		CHECK(rx[0] == -760.0f && ry[1] == -650.0f, "a long move read back whole (%.1f, %.1f)", rx[0], ry[1]);
+	}
 	CHECK(px[3] == 0.0f && py[3] == 2.0f, "a NaN read as zero");
 	IOSTouchLayout_Parse(NULL, names, 5, px, py, NULL, NULL);
 	CHECK(px[0] == 0.0f && py[3] == 0.0f, "no text: all zero");
@@ -219,6 +227,13 @@ static void TestResolve(void)
 	int dShown[2] = { 1, 1 }, dFree[2] = { 0, 0 }, dOrder[2] = { 0, 1 };
 	IOSTouchLayout_Resolve(d, dShown, dFree, dOrder, 2, &a, IOSTOUCHLAYOUT_GAP);
 	CHECK(d[0].x == 300.0f && d[1].x == 340.0f, "unchanged buttons stay put");
+
+	// kept far off the screen (a bad kept move, past a drop's search):
+	// brought onto it, then placed in the area
+	iosTouchCircle_t o[2] = { { 3800.0f, -2500.0f, 30.0f }, { -1900.0f, 4000.0f, 22.0f } };
+	int oShown[2] = { 1, 1 }, oFree[2] = { 1, 1 };
+	CHECK(IOSTouchLayout_Resolve(o, oShown, oFree, dOrder, 2, &a, IOSTOUCHLAYOUT_GAP) == 0, "far off the screen: room found");
+	for (int i = 0; i < 2; i++) CHECK(IOSTouchLayout_Fits(&o[i], &a), "far-off button %d in the area (%.1f, %.1f)", i, o[i].x, o[i].y);
 
 	// hidden ones don't count
 	iosTouchCircle_t h[2] = { { 300.0f, 200.0f, 30.0f }, { 320.0f, 200.0f, 22.0f } };

@@ -189,6 +189,12 @@ void stdPlatform_Memset32(void* dst, uint8_t val, uint32_t len);
 // Little-endian (SH4/ARM9).
 static inline void stdPlatform_WriteByte16(void* p, uint8_t val)
 {
+#if !defined(TARGET_TWL) && !defined(TARGET_DREAMCAST)
+    // Added: a plain byte store everywhere else: the word's other byte can lie
+    // outside the buffer (one before it or one past its end), which ASan stops on
+    *(uint8_t*)p = val;
+    return;
+#endif
     uint16_t* pWord = (uint16_t*)((uintptr_t)p & ~(uintptr_t)1);
     if ((uintptr_t)p & 1)
         *pWord = (*pWord & 0x00FF) | ((uint16_t)val << 8);

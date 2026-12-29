@@ -984,11 +984,18 @@ int iosAutoplay_Start(const iosAutoplayOptions* pOptions)
     s_rand = (unsigned int)stdPlatform_GetTimeMsec() * 2654435761u + 1u;
     iosSaberWheel_SeedRandom(ap_randNext());
 
+    // (the game saved first, to come back to: where it can't be -- a stretch
+    // of the level that allows no saving -- the show doesn't start, as
+    // without the save nothing could be put back at its end)
+    ap_save();
+    if (!s_bSaved) {
+        APLOG("START refused: the game couldn't be saved\n");
+        return 0;
+    }
     s_bWasSithEwok = jkDev_Custom_SithEwokIsOn();
     s_diffBefore = jkPlayer_setDiff;
     ap_keepSaber();
     iosGame_CancelWeaponPick();
-    ap_save();
     s_tStart = s_tPrev;
     s_tStage = s_tPrev;
     s_numBag = 0;
@@ -1222,8 +1229,11 @@ static int ap_saberOut(void)
 // held back (Jedi Knight's), is still his: it comes back.
 static int ap_hasWeapon(int bin)
 {
+    // (had and selectable: one the game won't switch to -- its cog refuses,
+    // as MotS's E-Web always does -- was asked for again and again, the show
+    // standing there not shooting)
     int ammo = 0, bSelectable = 0;
-    return iosGame_GetWeapon(bin, &ammo, &bSelectable) || (bin == AP_W_SABER && ap_saberOut());
+    return (iosGame_GetWeapon(bin, &ammo, &bSelectable) && bSelectable) || (bin == AP_W_SABER && ap_saberOut());
 }
 
 // The saber pulled away: given back, as the cheat gives everything (the
@@ -2418,7 +2428,9 @@ void iosAutoplay_Tick(double now)
         }
         else if (now - s_tStage > 120.0) {
             APLOG("the level never came\n");
-            ap_end(0);
+            // (the game the player left loaded back, as at the show's own end:
+            // else they would go on where the show is, with what it gave)
+            ap_end(1);
         }
         return;
     }
@@ -2426,7 +2438,11 @@ void iosAutoplay_Tick(double now)
     // or back to the main menu: the show is over, the player's game theirs)
     if (s_bOpened || s_bLoaded || jkSmack_currentGuiState == JK_GAMEMODE_MAIN || jkSmack_currentGuiState == JK_GAMEMODE_TITLE) {
         APLOG("the player went elsewhere\n");
+        // (a game they loaded or began has its own difficulty -- a save's,
+        // or the one they picked: kept, not put back to the one before)
+        const int bTheirs = s_bOpened || s_bLoaded, diffNow = jkPlayer_setDiff;
         ap_end(0);
+        if (bTheirs) jkPlayer_setDiff = diffNow;
         return;
     }
     if (!pl || !ap_inPlay()) {

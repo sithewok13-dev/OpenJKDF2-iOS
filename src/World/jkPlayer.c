@@ -343,6 +343,8 @@ void jkPlayer_Shutdown()
     
     for (int i = 0; i < jkPlayer_numOtherThings; i++)
     {
+        rdPolyline_FreeEntry(&jkPlayer_otherThings[i].polyline); // Added: the bosses' blades too (SetSaberInfo), as the players' above
+
         if (jkPlayer_otherThings[i].polylineThing.model3)
         {
             rdThing_FreeEntry(&jkPlayer_otherThings[i].polylineThing);

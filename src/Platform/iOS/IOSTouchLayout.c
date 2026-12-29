@@ -104,8 +104,8 @@ int IOSTouchLayout_Settle(const iosTouchCircle_t* c, const int* moving, const in
 static float IOSTouchLayout_Cut(float v)
 {
 	if (!isfinite(v)) return 0.0f;
-	if (v > IOSTOUCHLAYOUT_SEARCH) return IOSTOUCHLAYOUT_SEARCH;
-	if (v < -IOSTOUCHLAYOUT_SEARCH) return -IOSTOUCHLAYOUT_SEARCH;
+	if (v > IOSTOUCHLAYOUT_MOVE_MAX) return IOSTOUCHLAYOUT_MOVE_MAX;
+	if (v < -IOSTOUCHLAYOUT_MOVE_MAX) return -IOSTOUCHLAYOUT_MOVE_MAX;
 	return v;
 }
 
@@ -137,6 +137,16 @@ int IOSTouchLayout_Resolve(iosTouchCircle_t* c, const int* shown, const int* fre
 		for (int j = 0; j < n; j++) {
 			moving[j] = j == i;
 			fixed[j] = j != i && placed[j];
+		}
+		// (a button kept off the screen itself -- a finger never drops one
+		// there, but a kept move can say so if the text is bad -- brought
+		// to its edge first, so the search, which only looks so far round,
+		// finds it a place)
+		if (a->w > 2.0f * c[i].r && a->h > 2.0f * c[i].r) {
+			if (c[i].x < c[i].r) c[i].x = c[i].r;
+			if (c[i].x > a->w - c[i].r) c[i].x = a->w - c[i].r;
+			if (c[i].y < c[i].r) c[i].y = c[i].r;
+			if (c[i].y > a->h - c[i].r) c[i].y = a->h - c[i].r;
 		}
 		float tx = 0.0f, ty = 0.0f;
 		int clear = IOSTouchLayout_Fits(&c[i], a);
