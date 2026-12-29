@@ -145,12 +145,13 @@ static void iosPhotos_Report(void)
 // While photos are still being made into PNGs or saved, the app asks iOS
 // for time to finish them if it goes to the background (one task for all of
 // them, ended as the last is done): else, suspended at once, they were lost
-static UIBackgroundTaskIdentifier iosPhotos_bgTask = UIBackgroundTaskInvalid;
+static UIBackgroundTaskIdentifier iosPhotos_bgTask;
+static int iosPhotos_bBgTask = 0; // (iosPhotos_bgTask held)
 static void iosPhotos_EndBackgroundTask(void)
 {
-    if (iosPhotos_bgTask == UIBackgroundTaskInvalid) return;
+    if (!iosPhotos_bBgTask) return;
+    iosPhotos_bBgTask = 0;
     [[UIApplication sharedApplication] endBackgroundTask:iosPhotos_bgTask];
-    iosPhotos_bgTask = UIBackgroundTaskInvalid;
 }
 
 // One capture's photos are saved (toPhotos), or in Files (toFiles), or not;
@@ -230,9 +231,11 @@ void iosPhotos_SaveCapture(unsigned char* pClean, unsigned char* pHud, int w, in
     const double t0 = CACurrentMediaTime();
     @autoreleasepool {
         iosPhotos_numPending++;
-        if (iosPhotos_bgTask == UIBackgroundTaskInvalid)
+        if (!iosPhotos_bBgTask) {
             iosPhotos_bgTask = [[UIApplication sharedApplication] beginBackgroundTaskWithName:@"Saving photos"
                                                                             expirationHandler:^{ iosPhotos_EndBackgroundTask(); }];
+            iosPhotos_bBgTask = iosPhotos_bgTask != UIBackgroundTaskInvalid;
+        }
         CGImageRef clean = pClean ? iosPhotos_MakeImage(pClean, w, h) : NULL;
         CGImageRef hud = pHud ? iosPhotos_MakeImage(pHud, w, h) : NULL;
         CGImageRef hudBtns = NULL;
