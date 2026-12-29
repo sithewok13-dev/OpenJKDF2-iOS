@@ -189,11 +189,19 @@ void stdPlatform_Memset32(void* dst, uint8_t val, uint32_t len);
 // Little-endian (SH4/ARM9).
 static inline void stdPlatform_WriteByte16(void* p, uint8_t val)
 {
+#if defined(TARGET_DREAMCAST) || defined(TARGET_TWL)
     uint16_t* pWord = (uint16_t*)((uintptr_t)p & ~(uintptr_t)1);
     if ((uintptr_t)p & 1)
         *pWord = (*pWord & 0x00FF) | ((uint16_t)val << 8);
     else
         *pWord = (*pWord & 0xFF00) | val;
+#else
+    // Added: elsewhere a plain byte store. The word's read-modify-write touches
+    // the byte next to it, which is past the end of the buffer when the last
+    // byte of an odd-sized one is written (a heap overflow, e.g. every string
+    // copied by stdPlatform_Memcpy32 at startup).
+    *(uint8_t*)p = val;
+#endif
 }
 
 
