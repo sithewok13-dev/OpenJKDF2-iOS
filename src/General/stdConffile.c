@@ -209,12 +209,12 @@ void stdConffile_CloseWrite()
 {
     if (writeFile)
     {
-        HostServices* pHS = stdConffile_pWriteHS ? stdConffile_pWriteHS : stdConffile_pHS;
+        HostServices* pCloseHS = stdConffile_pWriteHS ? stdConffile_pWriteHS : stdConffile_pHS;
 #ifdef STDCONFFILE_ATOMIC_WRITE
         int bOk = !stdConffile_bWriteFailed;
         if (fflush((FILE*)writeFile) != 0 || fsync(fileno((FILE*)writeFile)) != 0)
             bOk = 0;
-        if (pHS->fileClose(writeFile) != 0)
+        if (pCloseHS->fileClose(writeFile) != 0)
             bOk = 0;
         writeFile = 0;
 
@@ -238,7 +238,7 @@ void stdConffile_CloseWrite()
                 remove(tmpPath);
         }
 #else
-        pHS->fileClose(writeFile); // Added: std_g_pHS -> stdConffile_pHS
+        pCloseHS->fileClose(writeFile); // Added: std_g_pHS -> stdConffile_pHS
         writeFile = 0;
 #endif
         stdString_SafeStrCopy(stdConffile_aWriteFilename, "NOT_OPEN", 128);
