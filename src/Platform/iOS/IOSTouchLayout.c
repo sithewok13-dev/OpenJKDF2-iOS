@@ -104,8 +104,8 @@ int IOSTouchLayout_Settle(const iosTouchCircle_t* c, const int* moving, const in
 static float IOSTouchLayout_Cut(float v)
 {
 	if (!isfinite(v)) return 0.0f;
-	if (v > IOSTOUCHLAYOUT_SEARCH) return IOSTOUCHLAYOUT_SEARCH;
-	if (v < -IOSTOUCHLAYOUT_SEARCH) return -IOSTOUCHLAYOUT_SEARCH;
+	if (v > IOSTOUCHLAYOUT_MOVE_MAX) return IOSTOUCHLAYOUT_MOVE_MAX;
+	if (v < -IOSTOUCHLAYOUT_MOVE_MAX) return -IOSTOUCHLAYOUT_MOVE_MAX;
 	return v;
 }
 
