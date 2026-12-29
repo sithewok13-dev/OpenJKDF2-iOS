@@ -189,19 +189,11 @@ void stdPlatform_Memset32(void* dst, uint8_t val, uint32_t len);
 // Little-endian (SH4/ARM9).
 static inline void stdPlatform_WriteByte16(void* p, uint8_t val)
 {
-#if !defined(TARGET_DREAMCAST) && !defined(TARGET_TWL)
-    // Added: byte-addressable memory (iOS, desktop, Android) stores the byte
-    // itself: the 16-bit read-modify-write below touched the byte after an
-    // odd-length buffer's last one (a heap overflow by one byte, found with
-    // AddressSanitizer at every start, in stdStrTable_Load's key copies)
-    *(uint8_t*)p = val;
-#else
     uint16_t* pWord = (uint16_t*)((uintptr_t)p & ~(uintptr_t)1);
     if ((uintptr_t)p & 1)
         *pWord = (*pWord & 0x00FF) | ((uint16_t)val << 8);
     else
         *pWord = (*pWord & 0xFF00) | val;
-#endif
 }
 
 
