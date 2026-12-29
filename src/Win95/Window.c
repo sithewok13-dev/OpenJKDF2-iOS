@@ -1090,6 +1090,12 @@ void Window_SdlUpdate()
                     }
                     break;
                 }
+                // Added: ...and the end credits, as Escape leaves them (jkCredits_Handler)
+                if (jkSmack_currentGuiState == JK_GAMEMODE_CREDITS) {
+                    if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+                        Window_msg_main_handler(g_hWnd, WM_CHAR, VK_ESCAPE, 0);
+                    break;
+                }
 #endif
 
                 mevent = (SDL_MouseButtonEvent*)&event;
