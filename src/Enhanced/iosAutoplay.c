@@ -984,11 +984,18 @@ int iosAutoplay_Start(const iosAutoplayOptions* pOptions)
     s_rand = (unsigned int)stdPlatform_GetTimeMsec() * 2654435761u + 1u;
     iosSaberWheel_SeedRandom(ap_randNext());
 
+    // (the game saved first, to come back to: where it can't be -- a stretch
+    // of the level that allows no saving -- the show doesn't start, as
+    // without the save nothing could be put back at its end)
+    ap_save();
+    if (!s_bSaved) {
+        APLOG("START refused: the game couldn't be saved\n");
+        return 0;
+    }
     s_bWasSithEwok = jkDev_Custom_SithEwokIsOn();
     s_diffBefore = jkPlayer_setDiff;
     ap_keepSaber();
     iosGame_CancelWeaponPick();
-    ap_save();
     s_tStart = s_tPrev;
     s_tStage = s_tPrev;
     s_numBag = 0;
