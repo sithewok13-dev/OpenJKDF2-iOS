@@ -53,6 +53,7 @@ static int stdConffile_HostPath(const char* pPath, char* pOut, size_t outLen)
 }
 #endif
 
+static int stdConffile_bLastWriteOk = 1; // Added: stdConffile_LastWriteOk
 static HostServices* stdConffile_pWriteHS = 0; // Added: the write's own services (a read opened meanwhile changes stdConffile_pHS)
 
 int stdConffile_OpenWrite(char *pFilename)
@@ -230,19 +231,26 @@ void stdConffile_CloseWrite()
         if (bOk && rename(tmpPath, finalPath) == 0)
         {
             // Done: the new file is in place.
+            stdConffile_bLastWriteOk = 1;
         }
         else
         {
+            stdConffile_bLastWriteOk = 0;
             stdPlatform_Printf("stdConffile: writing `%s` failed, the old file is kept\n", stdConffile_aWriteFilename);
             if (stdConffile_HostPath(stdConffile_aWriteTmpName, tmpPath, sizeof(tmpPath)))
                 remove(tmpPath);
         }
 #else
-        pCloseHS->fileClose(writeFile); // Added: std_g_pHS -> stdConffile_pHS
+        stdConffile_bLastWriteOk = pCloseHS->fileClose(writeFile) == 0; // Added: std_g_pHS -> stdConffile_pHS
         writeFile = 0;
 #endif
         stdString_SafeStrCopy(stdConffile_aWriteFilename, "NOT_OPEN", 128);
     }
+}
+
+int stdConffile_LastWriteOk()
+{
+    return stdConffile_bLastWriteOk;
 }
 
 int stdConffile_WriteLine(const char *pLine)
