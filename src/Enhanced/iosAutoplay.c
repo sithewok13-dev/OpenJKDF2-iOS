@@ -1229,8 +1229,11 @@ static int ap_saberOut(void)
 // held back (Jedi Knight's), is still his: it comes back.
 static int ap_hasWeapon(int bin)
 {
+    // (had and selectable: one the game won't switch to -- its cog refuses,
+    // as MotS's E-Web always does -- was asked for again and again, the show
+    // standing there not shooting)
     int ammo = 0, bSelectable = 0;
-    return iosGame_GetWeapon(bin, &ammo, &bSelectable) || (bin == AP_W_SABER && ap_saberOut());
+    return (iosGame_GetWeapon(bin, &ammo, &bSelectable) && bSelectable) || (bin == AP_W_SABER && ap_saberOut());
 }
 
 // The saber pulled away: given back, as the cheat gives everything (the
