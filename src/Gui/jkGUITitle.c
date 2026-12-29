@@ -164,12 +164,13 @@ char16_t* jkGuiTitle_quicksave_related_func1(stdStrTable *strTable, char *jkl_fn
         retval = jkStrings_GetUniStringWithFallback(key);
 
     texts = jkGuiTitle_aTexts;
-    // Added: cleanup
+    // Added: cleanup (each of the 20: it used to free the first twenty times
+    // over, so the rest leaked at every level load)
     for (int i = 0; i < 20; i++)
     {
-        if (texts->str) {
-            STD_FREE(texts->str);
-            texts->str = NULL;
+        if (texts[i].str) {
+            STD_FREE(texts[i].str);
+            texts[i].str = NULL;
         }
     }
     _memset(jkGuiTitle_aTexts, 0, sizeof(jkGuiTitle_aTexts));
