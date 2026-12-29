@@ -23,16 +23,18 @@ void platServices_SetPhotoBatch(int bOn)
 
 void platServices_Haptic(int kind)
 {
-    // (main thread, as the game's loop is; the touch overlay keeps its own)
-    static UISelectionFeedbackGenerator* tick = nil;
-    static UIImpactFeedbackGenerator* tap = nil;
-    if (kind == PLATSERVICES_HAPTIC_TICK) {
-        if (!tick) tick = [[UISelectionFeedbackGenerator alloc] init];
-        [tick selectionChanged];
-    }
-    else {
-        if (!tap) tap = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
-        [tap impactOccurred];
+    @autoreleasepool { // (called from the game's loop, outside any pool that drains: what UIKit autoreleases here would stay)
+        // (main thread, as the game's loop is; the touch overlay keeps its own)
+        static UISelectionFeedbackGenerator* tick = nil;
+        static UIImpactFeedbackGenerator* tap = nil;
+        if (kind == PLATSERVICES_HAPTIC_TICK) {
+            if (!tick) tick = [[UISelectionFeedbackGenerator alloc] init];
+            [tick selectionChanged];
+        }
+        else {
+            if (!tap) tap = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+            [tap impactOccurred];
+        }
     }
 }
 
