@@ -30,6 +30,16 @@ namespace std {
 #include "jk.h"
 #include "stdPlatform.h"
 
+// Added: try/catch only where C++ exceptions are on (Dreamcast, TWL and wasm build
+// with -fno-exceptions); there a broken file still stops the game, as before.
+#if defined(__cpp_exceptions) || defined(__EXCEPTIONS) || defined(_CPPUNWIND)
+#define STDJSON_TRY try
+#define STDJSON_CATCH_ALL catch (...)
+#else
+#define STDJSON_TRY if (true)
+#define STDJSON_CATCH_ALL else
+#endif
+
 namespace fs = std::filesystem;
 
 // string (utf8) -> u16string
@@ -102,10 +112,10 @@ static nlohmann::json stdJSON_OpenAndReadFile(const char* pFpath)
     // uncaught parse_error here, and the game aborted at every launch. Now it
     // reads as empty: the defaults, as with no file.
     std::ifstream i(json_path);
-    try {
+    STDJSON_TRY {
         i >> json_file;
     }
-    catch (...) {
+    STDJSON_CATCH_ALL {
         stdPlatform_Printf("WARN: `%s` can't be read, its settings are back to defaults.\n", pFpath);
         json_file = nlohmann::json(nlohmann::json::value_t::object);
     }
@@ -306,10 +316,10 @@ int stdJSON_GetBytes(const char* pFpath, const char* pKey, uint8_t* pData, uint3
     else {
         // Added: a stored array of the wrong kind no longer throws, and one
         // shorter than dataLen no longer reads past its end.
-        try {
+        STDJSON_TRY {
             out = json_file[pKey].get<std::vector<uint8_t>>();
         }
-        catch (...) {
+        STDJSON_CATCH_ALL {
             out.assign(pData, pData+dataLen);
         }
     }
@@ -338,10 +348,10 @@ int stdJSON_GetString(const char* pFpath, const char* pKey, char* pOut, int outS
     std::string out = "";
 
     nlohmann::json json_file = stdJSON_OpenAndReadFile(pFpath);
-    try {
+    STDJSON_TRY {
         out = json_file.value(std::string(pKey), std::string(pValDefault));
     }
-    catch (...) { // Added: a stored non-string threw
+    STDJSON_CATCH_ALL { // Added: a stored non-string threw
         out = std::string(pValDefault);
     }
     if (out == std::string(pValDefault)) {
