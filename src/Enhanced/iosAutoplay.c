@@ -2433,7 +2433,11 @@ void iosAutoplay_Tick(double now)
     // or back to the main menu: the show is over, the player's game theirs)
     if (s_bOpened || s_bLoaded || jkSmack_currentGuiState == JK_GAMEMODE_MAIN || jkSmack_currentGuiState == JK_GAMEMODE_TITLE) {
         APLOG("the player went elsewhere\n");
+        // (a game they loaded or began has its own difficulty -- a save's,
+        // or the one they picked: kept, not put back to the one before)
+        const int bTheirs = s_bOpened || s_bLoaded, diffNow = jkPlayer_setDiff;
         ap_end(0);
+        if (bTheirs) jkPlayer_setDiff = diffNow;
         return;
     }
     if (!pl || !ap_inPlay()) {
