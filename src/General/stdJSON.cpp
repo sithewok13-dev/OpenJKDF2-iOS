@@ -98,9 +98,21 @@ static nlohmann::json stdJSON_OpenAndReadFile(const char* pFpath)
         return json_file;
     }
 
+    // Added: a cut-off or broken file (the app killed mid-write) threw an
+    // uncaught parse_error here, and the game aborted at every launch. Now it
+    // reads as empty: the defaults, as with no file.
     std::ifstream i(json_path);
-    i >> json_file;
+    try {
+        i >> json_file;
+    }
+    catch (...) {
+        stdPlatform_Printf("WARN: `%s` can't be read, its settings are back to defaults.\n", pFpath);
+        json_file = nlohmann::json(nlohmann::json::value_t::object);
+    }
     i.close();
+    if (!json_file.is_object()) {
+        json_file = nlohmann::json(nlohmann::json::value_t::object);
+    }
 
     return json_file;
 }
@@ -142,17 +154,33 @@ static int stdJSON_WriteToFile(const char* pFpath, nlohmann::json& json_file)
         return 0;
     }
 
+    // Added: written to "<name>.tmp" and renamed over the file once it's
+    // whole, so a write cut off (the app killed, a full disk) keeps the old one.
     fs::path json_path = {pFpath};
-    std::ofstream o(json_path);
-    if (!o)
+    fs::path tmp_path = {std::string(pFpath) + ".tmp"};
     {
-        stdPlatform_Printf("ERROR: Failed to open `%s`!\n", pFpath);
-        return 0;
+        std::ofstream o(tmp_path);
+        if (!o)
+        {
+            stdPlatform_Printf("ERROR: Failed to open `%s`!\n", pFpath);
+            return 0;
+        }
+        o << json_file.dump(4, ' ', true, nlohmann::json::error_handler_t::replace); // Added: replace, a name that isn't UTF-8 threw
+        o.close();
+        if (!o)
+        {
+            stdPlatform_Printf("ERROR: Failed to write `%s`!\n", pFpath);
+            std::error_code ec;
+            fs::remove(tmp_path, ec);
+            return 0;
+        }
     }
-    o << json_file.dump(4, ' ', true);
-    if (!o)
+    std::error_code ec;
+    fs::rename(tmp_path, json_path, ec);
+    if (ec)
     {
         stdPlatform_Printf("ERROR: Failed to write `%s`!\n", pFpath);
+        fs::remove(tmp_path, ec);
         return 0;
     }
     return 1;
@@ -276,10 +304,17 @@ int stdJSON_GetBytes(const char* pFpath, const char* pKey, uint8_t* pData, uint3
         stdJSON_SaveBytes(pFpath, pKey, out.data(), dataLen);
     }
     else {
-        out = json_file[pKey].get<std::vector<uint8_t>>();
+        // Added: a stored array of the wrong kind no longer throws, and one
+        // shorter than dataLen no longer reads past its end.
+        try {
+            out = json_file[pKey].get<std::vector<uint8_t>>();
+        }
+        catch (...) {
+            out.assign(pData, pData+dataLen);
+        }
     }
 
-    std::copy_n(out.begin(), dataLen, pData);
+    std::copy_n(out.begin(), out.size() < dataLen ? out.size() : dataLen, pData);
 
     return 1;
 }
@@ -303,7 +338,12 @@ int stdJSON_GetString(const char* pFpath, const char* pKey, char* pOut, int outS
     std::string out = "";
 
     nlohmann::json json_file = stdJSON_OpenAndReadFile(pFpath);
-    out = json_file.value(std::string(pKey), std::string(pValDefault));
+    try {
+        out = json_file.value(std::string(pKey), std::string(pValDefault));
+    }
+    catch (...) { // Added: a stored non-string threw
+        out = std::string(pValDefault);
+    }
     if (out == std::string(pValDefault)) {
         stdJSON_SetString(pFpath, pKey, pValDefault);
     }
