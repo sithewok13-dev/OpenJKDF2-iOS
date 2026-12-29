@@ -76,6 +76,7 @@ static const float iosCinema_aRise[] = { -14.0f, -6.0f }; // (iosFreeze's pitch:
 
 static int iosCinema_state = IOSCINEMA_IDLE;
 static int iosCinema_taken = 0;
+static int iosCinema_movedTo = 0; // (the photo the camera was last moved for: iosCinema_MoveTo)
 static int iosCinema_bAsked = 0;
 static float iosCinema_sweep = 0.0f, iosCinema_rise = 0.0f;
 static int iosCinema_dir = 1;
@@ -422,6 +423,7 @@ int iosCinema_Start(double now)
     iosCinema_BackToEye();
     iosFreeze_SetInsideMe(bInsideMe); // (and the player's body left out again, if it was)
     iosCinema_taken = 0;
+    iosCinema_movedTo = 0;
     iosCinema_bAsked = 0;
     iosCinema_yawDone = iosCinema_pitchDone = 0.0f;
     iosCinema_tStart = iosCinema_tStage = iosCinema_tLast = now;
@@ -430,9 +432,13 @@ int iosCinema_Start(double now)
     return IOSCINEMA_STARTED;
 }
 
-// The camera to photo k's place on the arc
+// The camera to photo k's place on the arc (once for each photo: the zoom
+// is a step from where it is, so a request the capture refused, asked for
+// again next frame, mustn't zoom again)
 static void iosCinema_MoveTo(int k)
 {
+    if (k == iosCinema_movedTo) return;
+    iosCinema_movedTo = k;
     if (iosCinema_bZoomOnly) {
         iosFreeze_Zoom(IOSCINEMA_ZOOM_STEP);
         return;
