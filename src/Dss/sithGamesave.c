@@ -48,6 +48,7 @@ static int sithGamesave_bSuppressVmuFlush = 0;
 // the extra copy destined for the VMU stays tiny.
 int sithGamesave_bForceSlim = 0;
 #endif
+int sithGamesave_bLastSaveWritten = 0; // Added: the last save asked for is on disk, whole
 
 // Added: the autosave slot is normally named per-map (_JKAUTO_<map>.jks). On a
 // Dreamcast without an SD card the writable store (VMU/RAM) can't hold one per
@@ -575,6 +576,7 @@ int sithGamesave_Save(char *saveFname, int a2, int a3, char16_t *saveName)
             ++v8;
         }
         while ( (intptr_t)v7 < (intptr_t)sithGamesave_headerTmp.saveName );
+        sithGamesave_bLastSaveWritten = 0; // Added: not yet (sithGamesave_Process)
         sithGamesave_state = SITH_GS_SAVE;
         _strncpy(sithGamesave_aCurFilename, PathName, 0x7Fu);
         sithGamesave_aCurFilename[127] = 0;
@@ -662,6 +664,7 @@ int sithGamesave_Process()
         }
         else
         {
+        sithGamesave_bLastSaveWritten = 1; // Added
         _strncpy(sithGamesave_autosave_fname, stdFnames_FindMedName(sithGamesave_aCurFilename), 0x7Fu);
         sithGamesave_autosave_fname[127] = 0;
         if ( sithGamesave_dword_835914 )

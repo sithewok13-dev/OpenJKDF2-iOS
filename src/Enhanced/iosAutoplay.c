@@ -2396,6 +2396,17 @@ void iosAutoplay_Tick(double now)
     if (s_stage == ST_SAVING) {
         // (the save is written as the game next runs: then on to the level)
         if (sithGamesave_state == SITH_GS_NONE || now - s_tStage > 3.0) {
+            // (only once it's on disk whole: a save that couldn't be written
+            // -- a full phone -- leaves the last show's autoplay.jks, another
+            // game, so no show, as nothing could be put back at its end)
+            if (sithGamesave_state != SITH_GS_NONE || !sithGamesave_bLastSaveWritten) {
+                APLOG("START refused: the save wasn't written\n");
+                if (sithGamesave_state == SITH_GS_SAVE) sithGamesave_state = SITH_GS_NONE; // (ours: not written later, in another level)
+                s_bSaved = 0;
+                ap_end(0);
+                iosGame_ShowMessage("AUTOPLAY: your game couldn't be saved");
+                return;
+            }
             if (!jkDev_Custom_SithEwokIsOn()) jkDev_Custom_CmdSithEwok(NULL, "");
             ap_travel(now);
         }

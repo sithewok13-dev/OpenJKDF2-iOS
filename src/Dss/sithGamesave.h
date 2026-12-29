@@ -19,6 +19,7 @@ int sithGamesave_RestoreFile(char *fpath);
 int sithGamesave_Save(char *saveFname, int a2, int a3, char16_t *saveName);
 int sithGamesave_Process();
 const char* sithGamesave_AutosaveMapName(void); // Added: single autosave slot on DC VMU/RAM
+extern int sithGamesave_bLastSaveWritten;       // Added: 1 once the last save asked for is written whole (0 while queued, or if it couldn't be)
 #ifdef TARGET_DREAMCAST
 extern int sithGamesave_bForceSlim;             // Added: force a slim (inventory-only) save
 void sithGamesave_DcFlushSlimToVmu(void);       // Added: write the slim VMU copy alongside SD
