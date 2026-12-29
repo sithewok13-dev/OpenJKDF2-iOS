@@ -99,17 +99,10 @@ static nlohmann::json stdJSON_OpenAndReadFile(const char* pFpath)
     }
 
     std::ifstream i(json_path);
-    // Added: a file that isn't a JSON object (empty or cut short: a full disk, the app killed while
-    // it was written) is read as no settings, as a missing one is; operator>> threw, and the game
-    // aborted at every launch until the file was deleted by hand
-    nlohmann::json parsed = nlohmann::json::parse(i, nullptr, false);
+    i >> json_file;
     i.close();
-    if (parsed.is_discarded() || !parsed.is_object()) {
-        stdPlatform_Printf("WARN: stdJSON: `%s` is not a JSON object, read as empty.\n", pFpath);
-        return json_file;
-    }
 
-    return parsed;
+    return json_file;
 }
 
 #if 0
@@ -149,32 +142,17 @@ static int stdJSON_WriteToFile(const char* pFpath, nlohmann::json& json_file)
         return 0;
     }
 
-    // Added: written whole to a file beside it, then put in its place, so the old file stays as it was
-    // if the write fails or is cut short (a full disk, the app killed)
     fs::path json_path = {pFpath};
-    fs::path tmp_path = json_path;
-    tmp_path += ".tmp";
-    std::ofstream o(tmp_path);
+    std::ofstream o(json_path);
     if (!o)
     {
         stdPlatform_Printf("ERROR: Failed to open `%s`!\n", pFpath);
         return 0;
     }
     o << json_file.dump(4, ' ', true);
-    o.close();
     if (!o)
     {
         stdPlatform_Printf("ERROR: Failed to write `%s`!\n", pFpath);
-        std::error_code ec;
-        fs::remove(tmp_path, ec);
-        return 0;
-    }
-    std::error_code ec;
-    fs::rename(tmp_path, json_path, ec);
-    if (ec)
-    {
-        stdPlatform_Printf("ERROR: Failed to write `%s`!\n", pFpath);
-        fs::remove(tmp_path, ec);
         return 0;
     }
     return 1;
