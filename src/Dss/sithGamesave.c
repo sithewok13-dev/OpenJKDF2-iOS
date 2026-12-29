@@ -653,6 +653,15 @@ int sithGamesave_Process()
         if ( sithGamesave_func1 )
             sithGamesave_func1();
         stdConffile_CloseWrite();
+        if ( !stdConffile_LastWriteOk() )
+        {
+            // Added: the save couldn't be written whole (a full disk): the old
+            // file is kept (stdConffile_CloseWrite), so say so instead of
+            // "Game saved.", and don't take it as the latest save
+            sithConsole_PrintWString(u"Save failed");
+        }
+        else
+        {
         _strncpy(sithGamesave_autosave_fname, stdFnames_FindMedName(sithGamesave_aCurFilename), 0x7Fu);
         sithGamesave_autosave_fname[127] = 0;
         if ( sithGamesave_dword_835914 )
@@ -662,6 +671,7 @@ int sithGamesave_Process()
             _wcsncpy(sithGamesave_wsaveName, sithGamesave_headerTmp.saveName, 0xFFu);
             sithGamesave_wsaveName[255] = 0;
             sithConsole_PrintWString(sithStrTable_GetUniStringWithFallback("GAME_SAVED"));
+        }
         }
         sithMessage_g_outputstream = multiplayerFlagsSave;
 #ifdef TARGET_DREAMCAST

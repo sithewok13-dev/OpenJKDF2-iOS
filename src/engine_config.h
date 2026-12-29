@@ -105,7 +105,15 @@
 
 // COG resource limits
 #if defined(QOL_IMPROVEMENTS) && !defined(TARGET_RETRO_HOMEBREW)
+#if defined(TARGET_IOS)
+// Added: every cog carries its stack (32 bytes an entry): 0x10000 entries made
+// each 2 MB, some 300 MB a level, all zeroed (so all in the app's footprint).
+// The original's was 64; the stock levels of both games reach 23 at most.
+// Still sixteen times the original's, about 5 MB a level in all
+#define SITHCOGVM_MAX_STACKSIZE (1024)
+#else
 #define SITHCOGVM_MAX_STACKSIZE (0x10000)
+#endif
 #define SITHCOG_SYMBOL_LIMIT (2048) // JK was 512, MoTS/DW are 1024
 #define SITHCOG_LINKED_SYMBOL_LIMIT (2048)
 #define SITHCOG_MAX_LINKS (2048)

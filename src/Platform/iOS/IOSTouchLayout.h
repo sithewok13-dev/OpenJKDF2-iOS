@@ -42,6 +42,9 @@ typedef struct {
 #define IOSTOUCHLAYOUT_GAP 4.0f
 // how far a drop may be moved to find room (points)
 #define IOSTOUCHLAYOUT_SEARCH 480.0f
+// the most a move is kept as (points): past any screen, the biggest iPad's
+// across included (not SEARCH, which only bounds a drop's search)
+#define IOSTOUCHLAYOUT_MOVE_MAX 4096.0f
 // the longest name a button is kept under
 #define IOSTOUCHLAYOUT_NAME 24
 

@@ -588,25 +588,27 @@ void iosHudPills_HideForPhoto(int bHide)
 // first, opaque), where they are on the screen, at the HUD's strength
 static void iosHudPills_DrawRGBA(unsigned char* pRgba, int w, int h)
 {
-    UIView* parent = s_parent;
-    if (!pRgba || w <= 0 || h <= 0 || !s_bHud || !parent || parent.hidden) return;
-    const CGSize sz = parent.bounds.size;
-    if (sz.width <= 0.0 || sz.height <= 0.0) return;
-    int bAny = 0;
-    for (int k = 0; k < IOSHUDGAUGE_NUM_PILLS; k++) bAny |= s_aView[k] && !s_aView[k].hidden;
-    if (!bAny) return;
-    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-    CGContextRef c = CGBitmapContextCreate(pRgba, w, h, 8, (size_t)w * 4, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
-    CGColorSpaceRelease(space);
-    if (!c) return;
-    // (the overlay's points, y down, as on the screen)
-    CGContextTranslateCTM(c, 0.0, h);
-    CGContextScaleCTM(c, w / sz.width, -h / sz.height);
-    CGContextSetAlpha(c, s_alpha);
-    CGContextBeginTransparencyLayer(c, NULL);
-    for (int k = 0; k < IOSHUDGAUGE_NUM_PILLS; k++) {
-        if (s_aView[k] && !s_aView[k].hidden) DrawPill(c, s_aRect[k], IOSHUDGAUGE_PILL_LEFT + k, s_font, &s_hud, s_pulse);
+    @autoreleasepool { // (called from the game's loop as the frame is captured, outside any pool that drains: the strings, fonts and colours DrawPill makes would stay)
+        UIView* parent = s_parent;
+        if (!pRgba || w <= 0 || h <= 0 || !s_bHud || !parent || parent.hidden) return;
+        const CGSize sz = parent.bounds.size;
+        if (sz.width <= 0.0 || sz.height <= 0.0) return;
+        int bAny = 0;
+        for (int k = 0; k < IOSHUDGAUGE_NUM_PILLS; k++) bAny |= s_aView[k] && !s_aView[k].hidden;
+        if (!bAny) return;
+        CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+        CGContextRef c = CGBitmapContextCreate(pRgba, w, h, 8, (size_t)w * 4, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+        CGColorSpaceRelease(space);
+        if (!c) return;
+        // (the overlay's points, y down, as on the screen)
+        CGContextTranslateCTM(c, 0.0, h);
+        CGContextScaleCTM(c, w / sz.width, -h / sz.height);
+        CGContextSetAlpha(c, s_alpha);
+        CGContextBeginTransparencyLayer(c, NULL);
+        for (int k = 0; k < IOSHUDGAUGE_NUM_PILLS; k++) {
+            if (s_aView[k] && !s_aView[k].hidden) DrawPill(c, s_aRect[k], IOSHUDGAUGE_PILL_LEFT + k, s_font, &s_hud, s_pulse);
+        }
+        CGContextEndTransparencyLayer(c);
+        CGContextRelease(c);
     }
-    CGContextEndTransparencyLayer(c);
-    CGContextRelease(c);
 }

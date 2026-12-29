@@ -9070,6 +9070,10 @@ static CGFloat iosTouch_MoveDx(int b)
     char key[sizeof(iosTouch_moveKey)];
     IOSTouchLayout_Key(IOSTOUCH_MOVE_DEFAULTS_KEY, (float)self.bounds.size.width, (float)self.bounds.size.height, key, sizeof(key));
     if (strcmp(key, iosTouch_moveKey) == 0) return;
+    // (the screen's size changed with MOVE & SIZE open -- iPad Split View,
+    // Stage Manager: what was moved so far kept for the size it was moved
+    // on, before this size's are read)
+    if (iosTouch_bMoving && iosTouch_moveKey[0]) [self saveMoves];
     strcpy(iosTouch_moveKey, key);
     NSString* text = [[NSUserDefaults standardUserDefaults] stringForKey:[NSString stringWithUTF8String:key]];
     float all = 1.0f;
@@ -10358,7 +10362,9 @@ UIView* iosTouch_OverlayView(void)
 
 void iosTouch_CameraFeedback(int mode)
 {
-    if (iosTouch_pOverlay) [iosTouch_pOverlay cameraFeedback:mode];
+    @autoreleasepool {
+        if (iosTouch_pOverlay) [iosTouch_pOverlay cameraFeedback:mode];
+    }
 }
 
 int iosTouch_GetTopTextRectPt(float* pTop, float* pLeft, float* pRight)
@@ -10380,9 +10386,11 @@ int iosTouch_GetTopTextRectPt(float* pTop, float* pLeft, float* pRight)
 
 static void iosTouch_SetOutsideHud(int who, int bHidden)
 {
-    const int was = iosTouch_bPadHud;
-    iosTouch_bPadHud = bHidden ? (was | who) : (was & ~who);
-    if ((iosTouch_bPadHud != 0) != (was != 0) && iosTouch_pOverlay) [iosTouch_pOverlay padHudChanged];
+    @autoreleasepool { // (called from the game's loop by iosPad and iosKbMouse, outside any pool that drains: as iosTouch_Update)
+        const int was = iosTouch_bPadHud;
+        iosTouch_bPadHud = bHidden ? (was | who) : (was & ~who);
+        if ((iosTouch_bPadHud != 0) != (was != 0) && iosTouch_pOverlay) [iosTouch_pOverlay padHudChanged];
+    }
 }
 
 void iosTouch_SetPadHud(int bHidden)
@@ -10393,19 +10401,21 @@ void iosTouch_SetPadHud(int bHidden)
 // A wheel opened from a pad or (bKbm) the keyboard
 static int iosTouch_OutsideWheelOpen(int kind, int bTapMode, int bKbm)
 {
-    static const int aButton[IOSTOUCH_WHEEL_NUM_KINDS] = { BTN_WHEEL, BTN_NEXTWPN, BTN_SABER };
-    IOSTouchOverlay* o = iosTouch_pOverlay;
-    if (!o || o.hidden || kind < 0 || kind >= IOSTOUCH_WHEEL_NUM_KINDS) return 0;
-    if (iosTouch_bAutoplay || iosAutoplayPanel_IsOpen()) return 0; // (AUTOPLAY's show or panel)
-    if (iosTouch_bWheelOpen || iosTouch_bFreezing || iosTouch_bCinema || iosTouch_selfieStage != IOSTOUCH_SELFIE_NONE) return 0;
-    if (kind == IOSTOUCH_WHEEL_SABER && !iosGame_IsSaberButtonShown()) return 0;
-    [o endBurst];
-    if (jkHud_bChatOpen) iosGame_ToggleChat(); // (its keyboard would cover the wheel)
-    iosTouch_bPadWheel = 1;
-    iosTouch_bKbmWheel = bKbm != 0;
-    iosTouch_padSlot = -1;
-    [o openWheel:kind button:aButton[kind] tapMode:bTapMode];
-    return 1;
+    @autoreleasepool {
+        static const int aButton[IOSTOUCH_WHEEL_NUM_KINDS] = { BTN_WHEEL, BTN_NEXTWPN, BTN_SABER };
+        IOSTouchOverlay* o = iosTouch_pOverlay;
+        if (!o || o.hidden || kind < 0 || kind >= IOSTOUCH_WHEEL_NUM_KINDS) return 0;
+        if (iosTouch_bAutoplay || iosAutoplayPanel_IsOpen()) return 0; // (AUTOPLAY's show or panel)
+        if (iosTouch_bWheelOpen || iosTouch_bFreezing || iosTouch_bCinema || iosTouch_selfieStage != IOSTOUCH_SELFIE_NONE) return 0;
+        if (kind == IOSTOUCH_WHEEL_SABER && !iosGame_IsSaberButtonShown()) return 0;
+        [o endBurst];
+        if (jkHud_bChatOpen) iosGame_ToggleChat(); // (its keyboard would cover the wheel)
+        iosTouch_bPadWheel = 1;
+        iosTouch_bKbmWheel = bKbm != 0;
+        iosTouch_padSlot = -1;
+        [o openWheel:kind button:aButton[kind] tapMode:bTapMode];
+        return 1;
+    }
 }
 
 // Whether the wheel a pad or the keyboard opened is open (the calls below work either)
@@ -10426,33 +10436,39 @@ int iosTouch_PadWheelIsOpen(void)
 
 void iosTouch_PadWheelSetTapMode(void)
 {
-    if (!iosTouch_OutsideWheelIsOpen()) return;
-    iosTouch_bWheelTapMode = 1;
-    [iosTouch_pOverlay refreshWheelLooks];
+    @autoreleasepool {
+        if (!iosTouch_OutsideWheelIsOpen()) return;
+        iosTouch_bWheelTapMode = 1;
+        [iosTouch_pOverlay refreshWheelLooks];
+    }
 }
 
 void iosTouch_PadWheelAim(int bAim, float deg)
 {
-    if (!iosTouch_OutsideWheelIsOpen()) return;
-    const int was = iosTouch_padSlot;
-    if (bAim) {
-        iosTouch_padAim = deg;
-        iosTouch_padSlot = iosTouch_WheelSliceForAngle(deg, iosTouch_padSlot);
+    @autoreleasepool {
+        if (!iosTouch_OutsideWheelIsOpen()) return;
+        const int was = iosTouch_padSlot;
+        if (bAim) {
+            iosTouch_padAim = deg;
+            iosTouch_padSlot = iosTouch_WheelSliceForAngle(deg, iosTouch_padSlot);
+        }
+        else iosTouch_padSlot = -1;
+        if (iosTouch_padSlot != was || bAim) [iosTouch_pOverlay refreshWheelLooks];
     }
-    else iosTouch_padSlot = -1;
-    if (iosTouch_padSlot != was || bAim) [iosTouch_pOverlay refreshWheelLooks];
 }
 
 void iosTouch_PadWheelStep(int dir)
 {
-    const iosTouchWheelMap* m = iosTouch_pWheelMap;
-    if (!iosTouch_OutsideWheelIsOpen() || !m || m->numSlices <= 0) return;
-    // (the slices go round clockwise in their order)
-    int i = iosTouch_padSlot >= 0 ? iosTouch_padSlot + (dir > 0 ? 1 : -1) : (dir > 0 ? 0 : m->numSlices - 1);
-    i = (i + m->numSlices) % m->numSlices;
-    iosTouch_padSlot = i;
-    iosTouch_padAim = m->aSlices[i].deg;
-    [iosTouch_pOverlay refreshWheelLooks];
+    @autoreleasepool {
+        const iosTouchWheelMap* m = iosTouch_pWheelMap;
+        if (!iosTouch_OutsideWheelIsOpen() || !m || m->numSlices <= 0) return;
+        // (the slices go round clockwise in their order)
+        int i = iosTouch_padSlot >= 0 ? iosTouch_padSlot + (dir > 0 ? 1 : -1) : (dir > 0 ? 0 : m->numSlices - 1);
+        i = (i + m->numSlices) % m->numSlices;
+        iosTouch_padSlot = i;
+        iosTouch_padAim = m->aSlices[i].deg;
+        [iosTouch_pOverlay refreshWheelLooks];
+    }
 }
 
 int iosTouch_PadWheelHot(int* pbPickable)
@@ -10465,15 +10481,17 @@ int iosTouch_PadWheelHot(int* pbPickable)
 
 int iosTouch_PadWheelClose(int bSelect)
 {
-    if (!iosTouch_OutsideWheelIsOpen()) return 0;
-    const int slice = (bSelect && iosTouch_PadWheelHot(NULL)) ? iosTouch_padSlot : -1;
-    if (iosTouch_wheelKind == IOSTOUCH_WHEEL_SABER && slice < 0) {
-        // (the saber wheel closes without a colour)
-        [iosTouch_pOverlay closeWheelSelecting:-1];
-        return 0;
+    @autoreleasepool {
+        if (!iosTouch_OutsideWheelIsOpen()) return 0;
+        const int slice = (bSelect && iosTouch_PadWheelHot(NULL)) ? iosTouch_padSlot : -1;
+        if (iosTouch_wheelKind == IOSTOUCH_WHEEL_SABER && slice < 0) {
+            // (the saber wheel closes without a colour)
+            [iosTouch_pOverlay closeWheelSelecting:-1];
+            return 0;
+        }
+        [iosTouch_pOverlay closeWheelSelecting:slice];
+        return iosTouch_OutsideWheelIsOpen();
     }
-    [iosTouch_pOverlay closeWheelSelecting:slice];
-    return iosTouch_OutsideWheelIsOpen();
 }
 
 // The cards and blades a pad's Y (the keys' 2) steps through, as they show:
@@ -10498,37 +10516,39 @@ static int iosTouch_SaberPickOrder(int* aChip)
 // blade, the picked hand's HILT, the switches, EQUIP, the look
 void iosTouch_PadSaberChip(int chip)
 {
-    if (!iosTouch_OutsideWheelIsOpen() || iosTouch_wheelKind != IOSTOUCH_WHEEL_SABER) return;
-    int part = -1;
-    switch (chip) {
-    case IOSPAD_CHIP_STYLE: part = iosSaberWheel_NumSabers() > 1 ? IOSTOUCH_CHIP_CLOSE : IOSTOUCH_CHIP_PLUS; break;
-    case IOSPAD_CHIP_TARGET: {
-        int aChip[6];
-        const int n = iosTouch_SaberPickOrder(aChip);
-        const int hand = iosSaberWheel_GetPickedHand(), blade = iosSaberWheel_GetPickedBlade();
-        const int cur = hand == IOSSABER_HAND_LEFT ? (blade < 0 ? IOSTOUCH_CHIP_CARD_L : blade ? IOSTOUCH_CHIP_DOT_L1 : IOSTOUCH_CHIP_DOT_L0)
-                                                   : (blade < 0 ? IOSTOUCH_CHIP_CARD_R : blade ? IOSTOUCH_CHIP_DOT_R1 : IOSTOUCH_CHIP_DOT_R0);
-        int at = -1;
-        for (int i = 0; i < n; i++) if (aChip[i] == cur) at = i;
-        part = aChip[(at + 1) % n];
-        break;
+    @autoreleasepool {
+        if (!iosTouch_OutsideWheelIsOpen() || iosTouch_wheelKind != IOSTOUCH_WHEEL_SABER) return;
+        int part = -1;
+        switch (chip) {
+        case IOSPAD_CHIP_STYLE: part = iosSaberWheel_NumSabers() > 1 ? IOSTOUCH_CHIP_CLOSE : IOSTOUCH_CHIP_PLUS; break;
+        case IOSPAD_CHIP_TARGET: {
+            int aChip[6];
+            const int n = iosTouch_SaberPickOrder(aChip);
+            const int hand = iosSaberWheel_GetPickedHand(), blade = iosSaberWheel_GetPickedBlade();
+            const int cur = hand == IOSSABER_HAND_LEFT ? (blade < 0 ? IOSTOUCH_CHIP_CARD_L : blade ? IOSTOUCH_CHIP_DOT_L1 : IOSTOUCH_CHIP_DOT_L0)
+                                                       : (blade < 0 ? IOSTOUCH_CHIP_CARD_R : blade ? IOSTOUCH_CHIP_DOT_R1 : IOSTOUCH_CHIP_DOT_R0);
+            int at = -1;
+            for (int i = 0; i < n; i++) if (aChip[i] == cur) at = i;
+            part = aChip[(at + 1) % n];
+            break;
+        }
+        case IOSPAD_CHIP_HILT: part = iosSaberWheel_GetPickedHand() == IOSSABER_HAND_LEFT ? IOSTOUCH_CHIP_HILT_L : IOSTOUCH_CHIP_HILT_R; break;
+        case IOSPAD_CHIP_EQUIP: part = IOSTOUCH_CHIP_EQUIP; break;
+        case IOSPAD_CHIP_LOOK: part = IOSTOUCH_CHIP_LOOK; break;
+        case IOSPAD_CHIP_SHAPE: part = IOSTOUCH_CHIP_SHAPE; break;
+        case IOSPAD_CHIP_THROW: part = IOSTOUCH_CHIP_THROW; break; // (nothing where it isn't offered: hidden)
+        case IOSPAD_CHIP_SAMECOLOUR: part = IOSTOUCH_CHIP_SAMECOLOUR; break; // (with two sabers)
+        case IOSPAD_CHIP_SAMEHILT: part = IOSTOUCH_CHIP_SAMEHILT; break;
+        case IOSPAD_CHIP_AUTO: part = IOSTOUCH_CHIP_AUTO; break; // (while a FOLD is in either hand)
+        case IOSPAD_CHIP_RANDOM: part = IOSTOUCH_CHIP_RANDOM; break;
+        case IOSPAD_CHIP_RANDOM_COLOURS: part = IOSTOUCH_CHIP_RANDOM_COLOURS; break; // (its button held)
+        default: return;
+        }
+        // (one that can't be made now -- SAME COLOUR with one saber, AUTO with no FOLD, THROW not offered -- does nothing)
+        if (![iosTouch_pOverlay useSaberChip:part]) return;
+        iosTouch_padSlot = -1;
+        if (iosTouch_bWheelOpen) [iosTouch_pOverlay refreshWheelLooks];
     }
-    case IOSPAD_CHIP_HILT: part = iosSaberWheel_GetPickedHand() == IOSSABER_HAND_LEFT ? IOSTOUCH_CHIP_HILT_L : IOSTOUCH_CHIP_HILT_R; break;
-    case IOSPAD_CHIP_EQUIP: part = IOSTOUCH_CHIP_EQUIP; break;
-    case IOSPAD_CHIP_LOOK: part = IOSTOUCH_CHIP_LOOK; break;
-    case IOSPAD_CHIP_SHAPE: part = IOSTOUCH_CHIP_SHAPE; break;
-    case IOSPAD_CHIP_THROW: part = IOSTOUCH_CHIP_THROW; break; // (nothing where it isn't offered: hidden)
-    case IOSPAD_CHIP_SAMECOLOUR: part = IOSTOUCH_CHIP_SAMECOLOUR; break; // (with two sabers)
-    case IOSPAD_CHIP_SAMEHILT: part = IOSTOUCH_CHIP_SAMEHILT; break;
-    case IOSPAD_CHIP_AUTO: part = IOSTOUCH_CHIP_AUTO; break; // (while a FOLD is in either hand)
-    case IOSPAD_CHIP_RANDOM: part = IOSTOUCH_CHIP_RANDOM; break;
-    case IOSPAD_CHIP_RANDOM_COLOURS: part = IOSTOUCH_CHIP_RANDOM_COLOURS; break; // (its button held)
-    default: return;
-    }
-    // (one that can't be made now -- SAME COLOUR with one saber, AUTO with no FOLD, THROW not offered -- does nothing)
-    if (![iosTouch_pOverlay useSaberChip:part]) return;
-    iosTouch_padSlot = -1;
-    if (iosTouch_bWheelOpen) [iosTouch_pOverlay refreshWheelLooks];
 }
 
 void iosTouch_PadSaberHold(float progress)
@@ -10592,43 +10612,47 @@ int iosTouch_WantsPointer(void)
 
 int iosTouch_KbmCamera(int action)
 {
-    IOSTouchOverlay* o = iosTouch_pOverlay;
-    if (!o || o.hidden || jkHud_bChatOpen || iosTouch_bAutoplay) return 0;
-    switch (action) {
-    case IOSTOUCH_CAM_PHOTO:
-        // (in Action Freeze, its photo, as its CAMERA)
-        if (iosTouch_bFreezing) {
-            [o takeFreezePhoto];
-            return 1;
-        }
-        if (iosTouch_IsPhotoModeUp() || iosTouch_bWheelOpen) return 0;
-        [o takePhotos];
-        return iosTouch_tCameraAsked != 0;
-    case IOSTOUCH_CAM_SELFIE:
-        if (iosTouch_bWheelOpen) return 0;
-        [o startSelfie];
-        return iosTouch_selfieStage != IOSTOUCH_SELFIE_NONE;
-    case IOSTOUCH_CAM_FREEZE:
-        if (iosTouch_bFreezing) {
+    @autoreleasepool {
+        IOSTouchOverlay* o = iosTouch_pOverlay;
+        if (!o || o.hidden || jkHud_bChatOpen || iosTouch_bAutoplay) return 0;
+        switch (action) {
+        case IOSTOUCH_CAM_PHOTO:
+            // (in Action Freeze, its photo, as its CAMERA)
+            if (iosTouch_bFreezing) {
+                [o takeFreezePhoto];
+                return 1;
+            }
+            if (iosTouch_IsPhotoModeUp() || iosTouch_bWheelOpen) return 0;
+            [o takePhotos];
+            return iosTouch_tCameraAsked != 0;
+        case IOSTOUCH_CAM_SELFIE:
+            if (iosTouch_bWheelOpen) return 0;
+            [o startSelfie];
+            return iosTouch_selfieStage != IOSTOUCH_SELFIE_NONE;
+        case IOSTOUCH_CAM_FREEZE:
+            if (iosTouch_bFreezing) {
+                [o endFreeze];
+                return 1;
+            }
+            if (iosTouch_bWheelOpen) return 0;
+            [o startFreeze];
+            return iosTouch_bFreezing;
+        case IOSTOUCH_CAM_FREEZE_END:
+            if (!iosTouch_bFreezing) return 0;
             [o endFreeze];
             return 1;
+        default:
+            return 0;
         }
-        if (iosTouch_bWheelOpen) return 0;
-        [o startFreeze];
-        return iosTouch_bFreezing;
-    case IOSTOUCH_CAM_FREEZE_END:
-        if (!iosTouch_bFreezing) return 0;
-        [o endFreeze];
-        return 1;
-    default:
-        return 0;
     }
 }
 
 void iosTouch_SetFpsShown(int bShow)
 {
-    if (iosTouch_pOverlay) [iosTouch_pOverlay setShowFps:bShow];
-    else iosTouch_bShowFps = bShow != 0;
+    @autoreleasepool {
+        if (iosTouch_pOverlay) [iosTouch_pOverlay setShowFps:bShow];
+        else iosTouch_bShowFps = bShow != 0;
+    }
 }
 
 // Called once per scancode each time the game reads the keyboard. Held
