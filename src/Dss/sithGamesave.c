@@ -587,6 +587,42 @@ int sithGamesave_Save(char *saveFname, int a2, int a3, char16_t *saveName)
     }
 }
 
+#ifdef TARGET_IOS
+#include "external/fcaseopen/fcaseopen.h"
+#include <stdio.h>
+#include <sys/stat.h>
+
+// Added: the save just written beside it (pTmp, pFinal + ".tmp") put in
+// pFinal's place if all of it was written; else dropped, and the last save
+// kept. The file found as Linux_stdFileOpen found it: '/', else the case on
+// the disk; the save is then the same name in that folder
+static int sithGamesave_IosCommit(const char* pTmp, const char* pFinal)
+{
+    char aPlain[256], aTmp[300], aFinal[300];
+    struct stat st;
+    stdString_SafeStrCopy(aPlain, pTmp, sizeof(aPlain));
+    for (char* p = aPlain; *p; p++)
+        if (*p == '\\') *p = '/';
+    if (stat(aPlain, &st) != 0 && strlen(aPlain) + 16 <= sizeof(aTmp) && casepath(aPlain, aTmp))
+        ;
+    else
+        stdString_SafeStrCopy(aTmp, aPlain, sizeof(aTmp));
+    size_t len = strlen(aTmp);
+    int bOk = !stdConffile_WriteFailed() && len > 4 && strlen(pTmp) == strlen(pFinal) + 4;
+    if (bOk)
+    {
+        stdString_SafeStrCopy(aFinal, aTmp, sizeof(aFinal));
+        aFinal[len - 4] = 0; // the ".tmp" off
+        bOk = (rename(aTmp, aFinal) == 0);
+    }
+    if (bOk)
+        return 1;
+    stdPlatform_Printf("OpenJKDF2: save to %s failed, the last one kept\n", pFinal);
+    remove(aTmp);
+    return 0;
+}
+#endif
+
 int sithGamesave_Process()
 {
     if ( sithGamesave_state == SITH_GS_LOAD )
@@ -616,7 +652,16 @@ int sithGamesave_Process()
         sithGamesave_state = SITH_GS_NONE;
         return 1;
     }
-    if ( (sithPlayer_g_pLocalPlayerThing->flags & SITH_TF_DEAD) == 0 && stdConffile_OpenWriteBypass(sithGamesave_aCurFilename) )
+#ifdef TARGET_IOS
+    // Added: written beside the save, then put in its place once all of it is
+    // written (sithGamesave_IosCommit): a save cut short (the app ended by iOS,
+    // a full disk) leaves the last one as it was
+    char aWritePath[sizeof(sithGamesave_aCurFilename) + 8];
+    stdString_snprintf(aWritePath, sizeof(aWritePath), "%s.tmp", sithGamesave_aCurFilename);
+#else
+    char* aWritePath = sithGamesave_aCurFilename;
+#endif
+    if ( (sithPlayer_g_pLocalPlayerThing->flags & SITH_TF_DEAD) == 0 && stdConffile_OpenWriteBypass(aWritePath) )
     {
         int multiplayerFlagsSave = sithMessage_g_outputstream;
         sithMessage_g_outputstream = 4;
@@ -653,6 +698,11 @@ int sithGamesave_Process()
         if ( sithGamesave_func1 )
             sithGamesave_func1();
         stdConffile_CloseWrite();
+#ifdef TARGET_IOS
+        const int bSaved = sithGamesave_IosCommit(aWritePath, sithGamesave_aCurFilename);
+#else
+        const int bSaved = 1;
+#endif
         _strncpy(sithGamesave_autosave_fname, stdFnames_FindMedName(sithGamesave_aCurFilename), 0x7Fu);
         sithGamesave_autosave_fname[127] = 0;
         if ( sithGamesave_dword_835914 )
@@ -661,7 +711,10 @@ int sithGamesave_Process()
             sithGamesave_saveName[127] = 0;
             _wcsncpy(sithGamesave_wsaveName, sithGamesave_headerTmp.saveName, 0xFFu);
             sithGamesave_wsaveName[255] = 0;
-            sithConsole_PrintWString(sithStrTable_GetUniStringWithFallback("GAME_SAVED"));
+            if (bSaved)
+                sithConsole_PrintWString(sithStrTable_GetUniStringWithFallback("GAME_SAVED"));
+            else
+                sithConsole_PrintString("Couldn't save the game"); // Added
         }
         sithMessage_g_outputstream = multiplayerFlagsSave;
 #ifdef TARGET_DREAMCAST

@@ -14,6 +14,8 @@ int stdConffile_Open(char *pFilename)
     return stdConffile_OpenMode(pFilename, "r");
 }
 
+static int stdConffile_bWriteFailed = 0; // Added: see stdConffile_WriteFailed
+
 int stdConffile_OpenWrite(char *pFilename)
 {
     if ( writeFile )
@@ -21,6 +23,7 @@ int stdConffile_OpenWrite(char *pFilename)
 
     // Added: std_g_pHS -> pLowLevelHS
     stdConffile_pHS = pLowLevelHS;
+    stdConffile_bWriteFailed = 0; // Added
     writeFile = stdConffile_pHS->fileOpen(pFilename, "wb");
     if (writeFile)
     {
@@ -160,7 +163,12 @@ void stdConffile_CloseWrite()
 {
     if (writeFile)
     {
+#ifdef PLATFORM_POSIX
+        if (stdConffile_pHS->fileClose(writeFile) != 0) // Added: std_g_pHS -> stdConffile_pHS; fclose's failure noted
+            stdConffile_bWriteFailed = 1;
+#else
         stdConffile_pHS->fileClose(writeFile); // Added: std_g_pHS -> stdConffile_pHS
+#endif
         writeFile = 0;
         stdString_SafeStrCopy(stdConffile_aWriteFilename, "NOT_OPEN", 128);
     }
@@ -177,7 +185,17 @@ int stdConffile_Write(const char* pData, int size)
         return 0;
 
     // Added: std_g_pHS -> stdConffile_pHS
-    return (size) == stdConffile_pHS->fileWrite(writeFile, (void *)pData, (size));
+    int bOk = (size) == stdConffile_pHS->fileWrite(writeFile, (void *)pData, (size));
+    if (!bOk)
+        stdConffile_bWriteFailed = 1; // Added
+    return bOk;
+}
+
+// Added: whether a write since stdConffile_OpenWrite fell short (a full disk), or
+// (POSIX) closing the file did: what was written can't be trusted
+int stdConffile_WriteFailed()
+{
+    return stdConffile_bWriteFailed;
 }
 
 int stdConffile_Printf(char *pFormat, ...)
