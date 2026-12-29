@@ -466,7 +466,7 @@ int jkCredits_Skip()
         stdDisplay_VBufferFree(jkCredits_pVbuffer);
     jkCredits_pVbuffer = 0;
     if ( jkCredits_pVbuffer2 )
-        JK_FREE(jkCredits_pVbuffer2);
+        stdDisplay_VBufferFree(jkCredits_pVbuffer2); // Added: was JK_FREE, which left its pixels (640x64) behind on every visit
     jkCredits_pVbuffer2 = 0;
     if ( jkCredits_aIdk )
         JK_FREE(jkCredits_aIdk);
@@ -475,6 +475,7 @@ int jkCredits_Skip()
     // Added
     if (jkCredits_pVbufferTmp)
         stdDisplay_VBufferFree(jkCredits_pVbufferTmp);
+    jkCredits_pVbufferTmp = NULL;
 
     stdMci_Stop();
     return 1;
