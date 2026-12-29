@@ -649,7 +649,15 @@ sithCog* sithCog_Load(const char *pName)
         v9 = sithWorld_g_pLastLoadedWorld->numCogScripts;
         if ( v9 < sithWorld_g_pLastLoadedWorld->sizeCogScripts && (v8 = &sithWorld_g_pLastLoadedWorld->aCogScripts[v9], sithCogParse_Load(aName, v8, 0)) )
         {
-            stdHashtbl_Add(sithCog_g_pHashtable, aName, v8); // Added: v8 -> no v8 for aName
+            // Added: keyed as it is looked up (pName, the bare file name) and freed
+            // (sithCog_FreeWorldCogs: its aName), as sithCog_LoadScript does: the path in
+            // aName, a buffer on this stack, never matched a lookup, left the key
+            // dangling, and kept the entry (and its freed script) after the level
+#ifdef SITH_DEBUG_STRUCT_NAMES
+            stdHashtbl_Add(sithCog_g_pHashtable, v8->aName, v8);
+#else
+            stdHashtbl_Add(sithCog_g_pHashtable, pName, v8);
+#endif
             ++sithWorld_g_pLastLoadedWorld->numCogScripts;
         }
         else
