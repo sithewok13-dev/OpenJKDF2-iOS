@@ -649,14 +649,7 @@ sithCog* sithCog_Load(const char *pName)
         v9 = sithWorld_g_pLastLoadedWorld->numCogScripts;
         if ( v9 < sithWorld_g_pLastLoadedWorld->sizeCogScripts && (v8 = &sithWorld_g_pLastLoadedWorld->aCogScripts[v9], sithCogParse_Load(aName, v8, 0)) )
         {
-#ifdef SITH_DEBUG_STRUCT_NAMES
-            // Added: the script's own copy of its name, as sithCog_LoadScript keys it (the table keeps a
-            // reference: aName is this function's stack, gone once it returns, and "cog\x.cog" never
-            // matches the "x.cog" looked up above or removed in sithCog_FreeWorldCogs)
-            stdHashtbl_Add(sithCog_g_pHashtable, v8->aName, v8);
-#else
-            stdHashtbl_Add(sithCog_g_pHashtable, pName, v8);
-#endif
+            stdHashtbl_Add(sithCog_g_pHashtable, aName, v8); // Added: v8 -> no v8 for aName
             ++sithWorld_g_pLastLoadedWorld->numCogScripts;
         }
         else
