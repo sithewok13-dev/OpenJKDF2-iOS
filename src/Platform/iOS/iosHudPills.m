@@ -604,8 +604,13 @@ static void iosHudPills_DrawRGBA(unsigned char* pRgba, int w, int h)
     CGContextScaleCTM(c, w / sz.width, -h / sz.height);
     CGContextSetAlpha(c, s_alpha);
     CGContextBeginTransparencyLayer(c, NULL);
-    for (int k = 0; k < IOSHUDGAUGE_NUM_PILLS; k++) {
-        if (s_aView[k] && !s_aView[k].hidden) DrawPill(c, s_aRect[k], IOSHUDGAUGE_PILL_LEFT + k, s_font, &s_hud, s_pulse);
+    // (called from the game's drawing, outside any autorelease pool that
+    // drains: what the drawing autoreleases -- MODERN's strings, fonts and
+    // colours -- let go of here, not kept all game long)
+    @autoreleasepool {
+        for (int k = 0; k < IOSHUDGAUGE_NUM_PILLS; k++) {
+            if (s_aView[k] && !s_aView[k].hidden) DrawPill(c, s_aRect[k], IOSHUDGAUGE_PILL_LEFT + k, s_font, &s_hud, s_pulse);
+        }
     }
     CGContextEndTransparencyLayer(c);
     CGContextRelease(c);
