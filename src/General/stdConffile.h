@@ -33,6 +33,7 @@ int stdConffile_OpenWriteBypass(char *a1);
 
 void stdConffile_Close();
 void stdConffile_CloseWrite();
+int stdConffile_LastWriteOk(); // Added: 1 if the last file closed by stdConffile_CloseWrite was written whole and is in place
 int stdConffile_WriteLine(const char *pLine);
 int stdConffile_Write(const char* pData, int size);
 int stdConffile_Printf(char *pFormat, ...);
