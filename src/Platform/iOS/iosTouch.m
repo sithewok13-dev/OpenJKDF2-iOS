@@ -9070,6 +9070,10 @@ static CGFloat iosTouch_MoveDx(int b)
     char key[sizeof(iosTouch_moveKey)];
     IOSTouchLayout_Key(IOSTOUCH_MOVE_DEFAULTS_KEY, (float)self.bounds.size.width, (float)self.bounds.size.height, key, sizeof(key));
     if (strcmp(key, iosTouch_moveKey) == 0) return;
+    // (the screen's size changed with MOVE & SIZE open -- iPad Split View,
+    // Stage Manager: what was moved so far kept for the size it was moved
+    // on, before this size's are read)
+    if (iosTouch_bMoving && iosTouch_moveKey[0]) [self saveMoves];
     strcpy(iosTouch_moveKey, key);
     NSString* text = [[NSUserDefaults standardUserDefaults] stringForKey:[NSString stringWithUTF8String:key]];
     float all = 1.0f;
