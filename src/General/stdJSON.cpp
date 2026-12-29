@@ -164,9 +164,11 @@ static int stdJSON_WriteToFile(const char* pFpath, nlohmann::json& json_file)
         return 0;
     }
 
-    // Added: written to "<name>.tmp" and renamed over the file once it's
-    // whole, so a write cut off (the app killed, a full disk) keeps the old one.
     fs::path json_path = {pFpath};
+#if defined(PLATFORM_POSIX) && !defined(_WIN32) && !defined(TARGET_DREAMCAST) && !defined(TARGET_TWL) && !defined(TARGET_RETRO_HOMEBREW)
+    // Added: written to "<name>.tmp" and renamed over the file once it's
+    // whole, so a write cut off (the app killed, a full disk) keeps the old one
+    // (where stdConffile does the same: a rename onto a file is sure there)
     fs::path tmp_path = {std::string(pFpath) + ".tmp"};
     {
         std::ofstream o(tmp_path);
@@ -194,6 +196,22 @@ static int stdJSON_WriteToFile(const char* pFpath, nlohmann::json& json_file)
         return 0;
     }
     return 1;
+#else
+    // (elsewhere written in place, as before)
+    std::ofstream o(json_path);
+    if (!o)
+    {
+        stdPlatform_Printf("ERROR: Failed to open `%s`!\n", pFpath);
+        return 0;
+    }
+    o << json_file.dump(4, ' ', true, nlohmann::json::error_handler_t::replace); // Added: replace, a name that isn't UTF-8 threw
+    if (!o)
+    {
+        stdPlatform_Printf("ERROR: Failed to write `%s`!\n", pFpath);
+        return 0;
+    }
+    return 1;
+#endif
 }
 
 int stdJSON_SaveInt(const char* pFpath, const char* pKey, int val)
