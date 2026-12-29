@@ -64,7 +64,10 @@ everything on a phone.
   - MOVE BUTTONS (MOVE & SIZE in the tray's HUD panel: one editor for the
     buttons and the HUD's pieces together): the DOOM 3 port's, the shared
     standard and C core in jk-files `docs/move-buttons/`
-    (`src/Platform/iOS/IOSTouchLayout.c/.h`, unchanged; test
+    (`src/Platform/iOS/IOSTouchLayout.c/.h`, with two fixes made here in
+    Dec 2026 for the shared core too: a kept move up to 4096 pt, not the
+    drop search's 480, and a kept button off the screen brought to its
+    edge first; test
     `src/Platform/iOS/tests/IOSTouchLayoutTest.c` with JK's names). The game
     held (`IOSGAME_HOLD_MOVE`); every button in play (FIRE..VIEW, the items,
     SABER and POWERS too; CAMERA, CHEAT and VIEW if switched on) dragged on its
