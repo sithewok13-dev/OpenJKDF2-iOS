@@ -14,6 +14,47 @@ int stdConffile_Open(char *pFilename)
     return stdConffile_OpenMode(pFilename, "r");
 }
 
+// Added: saves and settings are written atomically where the host can rename
+// files: the data goes to "<name>.tmp", and only once every write and the
+// close succeeded (and the file's size is right) is it renamed over <name>.
+// A write cut off (the app killed mid-save, a full disk) leaves the old file
+// whole instead of a truncated one.
+#if defined(PLATFORM_POSIX) && !defined(_WIN32) && !defined(TARGET_DREAMCAST) && !defined(TARGET_TWL) && !defined(TARGET_RETRO_HOMEBREW)
+#define STDCONFFILE_ATOMIC_WRITE
+#include <sys/stat.h>
+#include <unistd.h>
+#include "external/fcaseopen/fcaseopen.h"
+static char stdConffile_aWriteTmpName[128 + 8];
+static int stdConffile_bWriteFailed = 0;
+static long stdConffile_writeBytes = 0;
+
+// The host's path for a game path, as Linux_stdFileOpen opens it:
+// backslashes made slashes, then each existing part's case as on disk.
+static int stdConffile_HostPath(const char* pPath, char* pOut, size_t outLen)
+{
+    char tmp[512];
+    size_t len = strlen(pPath);
+    if (len + 16 > sizeof(tmp) || len + 16 > outLen)
+        return 0;
+    // Backslashes made slashes, and a doubled slash ("player//x.jks") made
+    // one: casepath() can't follow an empty part.
+    size_t n = 0;
+    for (size_t i = 0; i < len; i++)
+    {
+        char c = pPath[i] == '\\' ? '/' : pPath[i];
+        if (c == '/' && n > 0 && tmp[n-1] == '/')
+            continue;
+        tmp[n++] = c;
+    }
+    tmp[n] = 0;
+    if (!casepath(tmp, pOut))
+        return 0;
+    return 1;
+}
+#endif
+
+static HostServices* stdConffile_pWriteHS = 0; // Added: the write's own services (a read opened meanwhile changes stdConffile_pHS)
+
 int stdConffile_OpenWrite(char *pFilename)
 {
     if ( writeFile )
@@ -21,7 +62,15 @@ int stdConffile_OpenWrite(char *pFilename)
 
     // Added: std_g_pHS -> pLowLevelHS
     stdConffile_pHS = pLowLevelHS;
+    stdConffile_pWriteHS = pLowLevelHS;
+#ifdef STDCONFFILE_ATOMIC_WRITE
+    stdConffile_bWriteFailed = 0;
+    stdConffile_writeBytes = 0;
+    stdString_snprintf(stdConffile_aWriteTmpName, sizeof(stdConffile_aWriteTmpName), "%s.tmp", pFilename);
+    writeFile = stdConffile_pWriteHS->fileOpen(stdConffile_aWriteTmpName, "wb");
+#else
     writeFile = stdConffile_pHS->fileOpen(pFilename, "wb");
+#endif
     if (writeFile)
     {
         stdString_SafeStrCopy(stdConffile_aWriteFilename, pFilename, 128);
@@ -160,8 +209,38 @@ void stdConffile_CloseWrite()
 {
     if (writeFile)
     {
-        stdConffile_pHS->fileClose(writeFile); // Added: std_g_pHS -> stdConffile_pHS
+        HostServices* pCloseHS = stdConffile_pWriteHS ? stdConffile_pWriteHS : stdConffile_pHS;
+#ifdef STDCONFFILE_ATOMIC_WRITE
+        int bOk = !stdConffile_bWriteFailed;
+        if (fflush((FILE*)writeFile) != 0 || fsync(fileno((FILE*)writeFile)) != 0)
+            bOk = 0;
+        if (pCloseHS->fileClose(writeFile) != 0)
+            bOk = 0;
         writeFile = 0;
+
+        char tmpPath[512];
+        char finalPath[512];
+        struct stat st;
+        if (!stdConffile_HostPath(stdConffile_aWriteTmpName, tmpPath, sizeof(tmpPath))
+            || !stdConffile_HostPath(stdConffile_aWriteFilename, finalPath, sizeof(finalPath)))
+            bOk = 0;
+        else if (stat(tmpPath, &st) != 0 || (long)st.st_size != stdConffile_writeBytes)
+            bOk = 0;
+
+        if (bOk && rename(tmpPath, finalPath) == 0)
+        {
+            // Done: the new file is in place.
+        }
+        else
+        {
+            stdPlatform_Printf("stdConffile: writing `%s` failed, the old file is kept\n", stdConffile_aWriteFilename);
+            if (stdConffile_HostPath(stdConffile_aWriteTmpName, tmpPath, sizeof(tmpPath)))
+                remove(tmpPath);
+        }
+#else
+        pCloseHS->fileClose(writeFile); // Added: std_g_pHS -> stdConffile_pHS
+        writeFile = 0;
+#endif
         stdString_SafeStrCopy(stdConffile_aWriteFilename, "NOT_OPEN", 128);
     }
 }
@@ -176,8 +255,15 @@ int stdConffile_Write(const char* pData, int size)
     if ( !writeFile || !pData )
         return 0;
 
-    // Added: std_g_pHS -> stdConffile_pHS
-    return (size) == stdConffile_pHS->fileWrite(writeFile, (void *)pData, (size));
+    // Added: std_g_pHS -> stdConffile_pHS (the write's own)
+    int bOk = (size) == stdConffile_pWriteHS->fileWrite(writeFile, (void *)pData, (size));
+#ifdef STDCONFFILE_ATOMIC_WRITE
+    if (bOk)
+        stdConffile_writeBytes += size;
+    else
+        stdConffile_bWriteFailed = 1;
+#endif
+    return bOk;
 }
 
 int stdConffile_Printf(char *pFormat, ...)
@@ -194,8 +280,19 @@ int stdConffile_Printf(char *pFormat, ...)
     len = __vsnprintf(printfBuffer, STDCONF_LINEBUFFER_LEN, pFormat, va);
     va_end(va);
 
-    // Added: std_g_pHS -> stdConffile_pHS
-    return stdConffile_pHS->fileWrite(writeFile, printfBuffer, len) == len;
+    // Added: std_g_pHS -> stdConffile_pHS (the write's own)
+    if (len < 0)
+        len = 0;
+    if (len > STDCONF_LINEBUFFER_LEN - 1) // Added: a cut-off line writes what's in the buffer
+        len = STDCONF_LINEBUFFER_LEN - 1;
+    int bOk = stdConffile_pWriteHS->fileWrite(writeFile, printfBuffer, len) == len;
+#ifdef STDCONFFILE_ATOMIC_WRITE
+    if (bOk)
+        stdConffile_writeBytes += len;
+    else
+        stdConffile_bWriteFailed = 1;
+#endif
+    return bOk;
 }
 
 int stdConffile_Read(void* pData, int size)
