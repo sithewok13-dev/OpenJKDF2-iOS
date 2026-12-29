@@ -228,6 +228,13 @@ static void TestResolve(void)
 	IOSTouchLayout_Resolve(d, dShown, dFree, dOrder, 2, &a, IOSTOUCHLAYOUT_GAP);
 	CHECK(d[0].x == 300.0f && d[1].x == 340.0f, "unchanged buttons stay put");
 
+	// kept far off the screen (a bad kept move, past a drop's search):
+	// brought onto it, then placed in the area
+	iosTouchCircle_t o[2] = { { 3800.0f, -2500.0f, 30.0f }, { -1900.0f, 4000.0f, 22.0f } };
+	int oShown[2] = { 1, 1 }, oFree[2] = { 1, 1 };
+	CHECK(IOSTouchLayout_Resolve(o, oShown, oFree, dOrder, 2, &a, IOSTOUCHLAYOUT_GAP) == 0, "far off the screen: room found");
+	for (int i = 0; i < 2; i++) CHECK(IOSTouchLayout_Fits(&o[i], &a), "far-off button %d in the area (%.1f, %.1f)", i, o[i].x, o[i].y);
+
 	// hidden ones don't count
 	iosTouchCircle_t h[2] = { { 300.0f, 200.0f, 30.0f }, { 320.0f, 200.0f, 22.0f } };
 	int hShown[2] = { 1, 0 }, hFree[2] = { 1, 0 };
