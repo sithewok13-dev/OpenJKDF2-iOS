@@ -2425,7 +2425,9 @@ void iosAutoplay_Tick(double now)
         }
         else if (now - s_tStage > 120.0) {
             APLOG("the level never came\n");
-            ap_end(0);
+            // (the game the player left loaded back, as at the show's own end:
+            // else they would go on where the show is, with what it gave)
+            ap_end(1);
         }
         return;
     }
